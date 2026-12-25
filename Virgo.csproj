@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Virgo</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="Engine\Source\Virgo.Engine.csproj" />
+    <PackageReference Include="MonoGame.ImGuiNet" Version="1.0.5" />
+    <Reference Include="Monogame.ImGuiNet">
+      <HintPath>$(NuGetPackageRoot)monogame.imguinet\1.0.5\Monogame.ImGuiNet.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Assets\Fonts\Roboto-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Engine\**\*.cs" />
+    <Compile Remove="Runtime\**\*.cs" />
+    <Compile Remove="Project\**\*.cs" />
+    <Compile Remove="Tools\**\*.cs" />
+    <Compile Remove="Tests\**\*.cs" />
+  </ItemGroup>
+</Project>
