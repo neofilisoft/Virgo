@@ -1,0 +1,30 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.log
+
+# Native C++ / CMake / Ninja
+build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+*.obj
+*.a
+*.pdb
+
+# Rust / Cargo
+target/
+
+# Crash dumps & runtime artifacts
+CrashReports/
+*.dmp
+*.tmp
+*.bak
+
+# OS files
+Thumbs.db
+.DS_Store
