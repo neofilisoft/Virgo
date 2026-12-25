@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Virgo</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="Framework\Virgo.Framework.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Framework\**\*.cs" />
+    <Compile Include="..\..\Runtime\**\*.cs" />
+    <Compile Include="..\..\Project\**\*.cs" />
+    <Compile Include="..\Build\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\Shaders\GLSL\*.vert" Link="Engine\Shaders\GLSL\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Shaders\GLSL\*.frag" Link="Engine\Shaders\GLSL\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="External\JoltBridge\bin\VirgoJolt.dll" Condition="'$(VirgoEnablePhysics3D)' == 'true' and Exists('External\JoltBridge\bin\VirgoJolt.dll')" Link="VirgoJolt.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
