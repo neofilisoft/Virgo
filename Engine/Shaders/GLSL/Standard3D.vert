@@ -1,0 +1,46 @@
+#version 450 core
+
+layout(location = 0) in vec3 aPosition;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aTexCoord;
+layout(location = 3) in vec4 aBoneIndices;
+layout(location = 4) in vec4 aBoneWeights;
+
+uniform mat4 uWorld;
+uniform mat4 uView;
+uniform mat4 uProjection;
+uniform mat4 uLightViewProj;
+
+uniform int uUseSkinning;
+uniform mat4 uBoneMatrices[64];
+
+out vec3 vWorldPos;
+out vec3 vNormal;
+out vec2 vTexCoord;
+out vec4 vLightSpacePos;
+
+void main()
+{
+    vec4 localPos = vec4(aPosition, 1.0);
+    vec3 localNormal = aNormal;
+
+    if (uUseSkinning != 0)
+    {
+        ivec4 idx = clamp(ivec4(aBoneIndices), ivec4(0), ivec4(63));
+        mat4 skinMat =
+            uBoneMatrices[idx.x] * aBoneWeights.x +
+            uBoneMatrices[idx.y] * aBoneWeights.y +
+            uBoneMatrices[idx.z] * aBoneWeights.z +
+            uBoneMatrices[idx.w] * aBoneWeights.w;
+
+        localPos = skinMat * localPos;
+        localNormal = mat3(skinMat) * localNormal;
+    }
+
+    vec4 worldPos = uWorld * localPos;
+    vWorldPos = worldPos.xyz;
+    vNormal = normalize(mat3(uWorld) * localNormal);
+    vTexCoord = aTexCoord;
+    vLightSpacePos = uLightViewProj * worldPos;
+    gl_Position = uProjection * uView * worldPos;
+}
