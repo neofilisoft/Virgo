@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
@@ -49,6 +50,110 @@ public sealed class SpriteAnimationLibrary
             if (!archive.Entries.ContainsKey(normalized)) return null;
             return loader.LoadTextureFromBytes(archive.ReadBytes(normalized));
         });
+    }
+
+    /// <summary>Loads binary DTAS .asset animation clips paired with sprites/{id}/{clip}_sheet.png from disk.</summary>
+    public void LoadFromAssetDirectory(string animationDir, string assetsRoot, AssetLoader loader)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(animationDir);
+        ArgumentException.ThrowIfNullOrWhiteSpace(assetsRoot);
+        ArgumentNullException.ThrowIfNull(loader);
+        if (!Directory.Exists(animationDir)) return;
+
+        var textureCache = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Directory.EnumerateFiles(animationDir, "*.asset", SearchOption.TopDirectoryOnly))
+        {
+            if (!TrySplitAssetName(Path.GetFileNameWithoutExtension(file), out var id, out var clipName))
+                continue;
+
+            string sheetRel = $"sprites/{id}/{clipName}_sheet.png";
+            if (!textureCache.TryGetValue(sheetRel, out var texture))
+            {
+                string fullSheet = Path.Combine(assetsRoot, sheetRel.Replace('/', Path.DirectorySeparatorChar));
+                if (!File.Exists(fullSheet)) continue;
+                texture = loader.LoadTexture(fullSheet);
+                textureCache[sheetRel] = texture;
+            }
+
+            RegisterDtasClip(id, clipName, File.ReadAllBytes(file), texture);
+        }
+    }
+
+    /// <summary>Loads binary DTAS .asset animation clips paired with sprites/{id}/{clip}_sheet.png from a packed ResourceArchive.</summary>
+    public void LoadFromArchiveAssets(ResourceArchive archive, AssetLoader loader)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        ArgumentNullException.ThrowIfNull(loader);
+
+        var textureCache = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in archive.Entries.Values)
+        {
+            if (!entry.RelativePath.StartsWith("animation/", StringComparison.OrdinalIgnoreCase) ||
+                !entry.RelativePath.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var stem = Path.GetFileNameWithoutExtension(entry.RelativePath);
+            if (!TrySplitAssetName(stem, out var id, out var clipName))
+                continue;
+
+            string sheetRel = $"sprites/{id}/{clipName}_sheet.png";
+            if (!textureCache.TryGetValue(sheetRel, out var texture))
+            {
+                if (!archive.Entries.ContainsKey(sheetRel)) continue;
+                texture = loader.LoadTextureFromBytes(archive.ReadBytes(sheetRel));
+                textureCache[sheetRel] = texture;
+            }
+
+            RegisterDtasClip(id, clipName, archive.ReadBytes(entry.RelativePath), texture);
+        }
+    }
+
+    private static bool TrySplitAssetName(string stem, out string id, out string clipName)
+    {
+        int sep = stem.LastIndexOf('_');
+        if (sep <= 0 || sep >= stem.Length - 1)
+        {
+            id = string.Empty;
+            clipName = string.Empty;
+            return false;
+        }
+        id = stem[..sep];
+        clipName = stem[(sep + 1)..];
+        return true;
+    }
+
+    private void RegisterDtasClip(string id, string clipName, ReadOnlySpan<byte> data, Texture2D texture)
+    {
+        if (data.Length < 44 || data[0] != (byte)'D' || data[1] != (byte)'T' || data[2] != (byte)'A' || data[3] != (byte)'S')
+            return;
+
+        int frameW = Math.Max(1, BinaryPrimitives.ReadInt32LittleEndian(data.Slice(20, 4)));
+        int frameH = Math.Max(1, BinaryPrimitives.ReadInt32LittleEndian(data.Slice(24, 4)));
+        float fps = BinaryPrimitives.ReadSingleLittleEndian(data.Slice(28, 4));
+        if (!float.IsFinite(fps) || fps <= 0f) fps = 8f;
+        bool loop = BinaryPrimitives.ReadInt32LittleEndian(data.Slice(32, 4)) != 0;
+        int frameCount = Math.Max(1, BinaryPrimitives.ReadInt32LittleEndian(data.Slice(40, 4)));
+        int cols = Math.Max(1, texture.Width / frameW);
+        float frameDuration = 1f / fps;
+
+        var frames = new List<SpriteFrame>(frameCount);
+        for (int i = 0; i < frameCount; i++)
+        {
+            int col = i % cols;
+            int row = i / cols;
+            frames.Add(new SpriteFrame(new Rectangle(col * frameW, row * frameH, frameW, frameH), frameDuration));
+        }
+
+        var key = MakeKey(id, clipName);
+        var clip = new SpriteClip
+        {
+            Name = key,
+            Frames = frames,
+            Loop = loop
+        };
+        _clips[key] = new SpriteAnimationEntry(clip, texture, frameW, frameH);
     }
 
     private void LoadFromManifestData(string json, Func<string, Texture2D?> loadSheetTexture)

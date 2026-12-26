@@ -155,6 +155,18 @@ public sealed class ResourceArchive : IDisposable
         return plain;
     }
 
+    public int VerifyAllEntries()
+    {
+        if (_disposed) throw new ObjectDisposedException(nameof(ResourceArchive));
+        int count = 0;
+        foreach (var path in _entries.Keys)
+        {
+            _ = ReadBytes(path, verifySha256: true);
+            count++;
+        }
+        return count;
+    }
+
     private static byte[] DeriveKey(string passphrase) =>
         SHA256.HashData(Encoding.UTF8.GetBytes(passphrase));
 

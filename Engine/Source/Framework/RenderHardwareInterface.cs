@@ -28,13 +28,13 @@ public interface IRenderHardwareInterface
 }
 
 /// <summary>RHI adapter for the installed MonoGame DesktopGL backend.</summary>
-public sealed class MonoGameDesktopGlRhi : IRenderHardwareInterface
+public sealed class MonoGameDesktopGLRhi : IRenderHardwareInterface
 {
     public RenderApi Api => RenderApi.OpenGL;
     public GraphicsDevice Device { get; }
     public RenderBackendCapabilities Capabilities { get; }
 
-    public MonoGameDesktopGlRhi(GraphicsDevice device)
+    public MonoGameDesktopGLRhi(GraphicsDevice device)
     {
         Device = device ?? throw new ArgumentNullException(nameof(device));
         var sampleCount = device.PresentationParameters.MultiSampleCount;

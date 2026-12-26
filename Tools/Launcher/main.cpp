@@ -37,7 +37,7 @@ namespace
         return buf;
     }
 
-    DWORD RunProcessAndWait(const std::wstring& exePath, const std::wstring& args, const std::wstring& workDir)
+    DWORD RunProcessAndWait(const std::wstring& exePath, const std::wstring& args, const std::wstring& workDir, bool showConsole)
     {
         std::wostringstream cmd;
         cmd << QuoteArg(exePath);
@@ -50,6 +50,7 @@ namespace
         STARTUPINFOW si{};
         si.cb = sizeof(si);
         PROCESS_INFORMATION pi{};
+        DWORD creationFlags = showConsole ? 0 : CREATE_NO_WINDOW;
 
         if (!CreateProcessW(
                 exePath.c_str(),
@@ -57,7 +58,7 @@ namespace
                 nullptr,
                 nullptr,
                 FALSE,
-                0,
+                creationFlags,
                 nullptr,
                 workDir.empty() ? nullptr : workDir.c_str(),
                 &si,
@@ -91,6 +92,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR lpCmdLine, int)
     }
 
     std::wstring extraArgs = lpCmdLine ? std::wstring(lpCmdLine) : L"";
+    bool showConsole = extraArgs.find(L"--debug") != std::wstring::npos ||
+                       extraArgs.find(L"--console") != std::wstring::npos;
     fs::path crashReporter = rootDir / L"CrashReporter.exe";
     fs::path reporterUi = rootDir / L"Data" / L"Managed" / L"CrashReporterUI.exe";
     if (!fs::exists(reporterUi))
@@ -109,8 +112,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR lpCmdLine, int)
         if (!extraArgs.empty())
             monArgs << L" --args " << QuoteArg(extraArgs);
 
-        return static_cast<int>(RunProcessAndWait(crashReporter.wstring(), monArgs.str(), rootDir.wstring()));
+        return static_cast<int>(RunProcessAndWait(crashReporter.wstring(), monArgs.str(), rootDir.wstring(), showConsole));
     }
 
-    return static_cast<int>(RunProcessAndWait(engineTarget.wstring(), extraArgs, rootDir.wstring()));
+    return static_cast<int>(RunProcessAndWait(engineTarget.wstring(), extraArgs, rootDir.wstring(), showConsole));
 }

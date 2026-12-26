@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace Virgo.Core.ECS;
 
 /// <summary>Archetype-like component storage: each component type has dense arrays and entity lookup maps.</summary>
@@ -66,12 +68,26 @@ public sealed class World
     {
         ArgumentNullException.ThrowIfNull(action);
         var a = Store<T1>();
-        for (var i = 0; i < a.Count; i++)
+        var count = a.Count;
+        if (count == 0) return;
+
+        var snapshot = ArrayPool<int>.Shared.Rent(count);
+        try
         {
-            var id = a.EntityAt(i);
-            var first = a.ValueAt(i);
-            action(new Entity(id, _generations[id]), ref first);
-            a.Set(id, first);
+            a.CopyEntitiesTo(snapshot, count);
+            for (var i = 0; i < count; i++)
+            {
+                var id = snapshot[i];
+                if (!a.TryGet(id, out var first)) continue;
+                var entity = new Entity(id, _generations[id]);
+                action(entity, ref first);
+                if (IsAlive(entity) && a.TryGet(id, out _))
+                    a.Set(id, first);
+            }
+        }
+        finally
+        {
+            ArrayPool<int>.Shared.Return(snapshot);
         }
     }
 
@@ -82,20 +98,40 @@ public sealed class World
         ArgumentNullException.ThrowIfNull(action);
         var a = Store<T1>(); var b = Store<T2>();
         if (a.Count <= b.Count)
+            ForEachTwo(a, b, action);
+        else
+            ForEachTwo(b, a, (Entity e, ref T2 second, ref T1 first) => action(e, ref first, ref second));
+    }
+
+    private void ForEachTwo<TPrimary, TSecondary>(
+        ComponentStore<TPrimary> primary,
+        ComponentStore<TSecondary> secondary,
+        ComponentAction<TPrimary, TSecondary> action)
+        where TPrimary : struct where TSecondary : struct
+    {
+        var count = primary.Count;
+        if (count == 0) return;
+
+        var snapshot = ArrayPool<int>.Shared.Rent(count);
+        try
         {
-            for (var i = 0; i < a.Count; i++)
+            primary.CopyEntitiesTo(snapshot, count);
+            for (var i = 0; i < count; i++)
             {
-                var id = a.EntityAt(i); if (!b.TryGetRef(id, out var second)) continue;
-                var first = a.ValueAt(i); action(new Entity(id, _generations[id]), ref first, ref second); a.Set(id, first); b.Set(id, second);
+                var id = snapshot[i];
+                if (!primary.TryGet(id, out var first) || !secondary.TryGet(id, out var second)) continue;
+                var entity = new Entity(id, _generations[id]);
+                action(entity, ref first, ref second);
+                if (IsAlive(entity))
+                {
+                    if (primary.TryGet(id, out _)) primary.Set(id, first);
+                    if (secondary.TryGet(id, out _)) secondary.Set(id, second);
+                }
             }
         }
-        else
+        finally
         {
-            for (var i = 0; i < b.Count; i++)
-            {
-                var id = b.EntityAt(i); if (!a.TryGetRef(id, out var first)) continue;
-                var second = b.ValueAt(i); action(new Entity(id, _generations[id]), ref first, ref second); a.Set(id, first); b.Set(id, second);
-            }
+            ArrayPool<int>.Shared.Return(snapshot);
         }
     }
 
@@ -106,37 +142,49 @@ public sealed class World
         ArgumentNullException.ThrowIfNull(action);
         var a = Store<T1>(); var b = Store<T2>(); var c = Store<T3>();
         if (a.Count <= b.Count && a.Count <= c.Count)
-        {
-            for (var i = 0; i < a.Count; i++)
-            {
-                var id = a.EntityAt(i);
-                if (!b.TryGet(id, out var second) || !c.TryGet(id, out var third)) continue;
-                var first = a.ValueAt(i);
-                action(new Entity(id, _generations[id]), ref first, ref second, ref third);
-                a.Set(id, first); b.Set(id, second); c.Set(id, third);
-            }
-        }
+            ForEachThree(a, b, c, action);
         else if (b.Count <= c.Count)
+            ForEachThree(b, a, c, (Entity e, ref T2 second, ref T1 first, ref T3 third) => action(e, ref first, ref second, ref third));
+        else
+            ForEachThree(c, a, b, (Entity e, ref T3 third, ref T1 first, ref T2 second) => action(e, ref first, ref second, ref third));
+    }
+
+    private void ForEachThree<TPrimary, TOtherA, TOtherB>(
+        ComponentStore<TPrimary> primary,
+        ComponentStore<TOtherA> otherA,
+        ComponentStore<TOtherB> otherB,
+        ComponentAction<TPrimary, TOtherA, TOtherB> action)
+        where TPrimary : struct where TOtherA : struct where TOtherB : struct
+    {
+        var count = primary.Count;
+        if (count == 0) return;
+
+        var snapshot = ArrayPool<int>.Shared.Rent(count);
+        try
         {
-            for (var i = 0; i < b.Count; i++)
+            primary.CopyEntitiesTo(snapshot, count);
+            for (var i = 0; i < count; i++)
             {
-                var id = b.EntityAt(i);
-                if (!a.TryGet(id, out var first) || !c.TryGet(id, out var third)) continue;
-                var second = b.ValueAt(i);
-                action(new Entity(id, _generations[id]), ref first, ref second, ref third);
-                a.Set(id, first); b.Set(id, second); c.Set(id, third);
+                var id = snapshot[i];
+                if (!primary.TryGet(id, out var first) ||
+                    !otherA.TryGet(id, out var second) ||
+                    !otherB.TryGet(id, out var third))
+                {
+                    continue;
+                }
+                var entity = new Entity(id, _generations[id]);
+                action(entity, ref first, ref second, ref third);
+                if (IsAlive(entity))
+                {
+                    if (primary.TryGet(id, out _)) primary.Set(id, first);
+                    if (otherA.TryGet(id, out _)) otherA.Set(id, second);
+                    if (otherB.TryGet(id, out _)) otherB.Set(id, third);
+                }
             }
         }
-        else
+        finally
         {
-            for (var i = 0; i < c.Count; i++)
-            {
-                var id = c.EntityAt(i);
-                if (!a.TryGet(id, out var first) || !b.TryGet(id, out var second)) continue;
-                var third = c.ValueAt(i);
-                action(new Entity(id, _generations[id]), ref first, ref second, ref third);
-                a.Set(id, first); b.Set(id, second); c.Set(id, third);
-            }
+            ArrayPool<int>.Shared.Return(snapshot);
         }
     }
 
@@ -155,8 +203,7 @@ public sealed class World
         private int[] _sparse = new int[32];
         private int _count;
         public int Count => _count;
-        public int EntityAt(int index) => _entities[index];
-        public T ValueAt(int index) => _values[index];
+        public void CopyEntitiesTo(int[] destination, int count) => Array.Copy(_entities, destination, count);
         public void Set(int id, T value)
         {
             EnsureSparse(id);

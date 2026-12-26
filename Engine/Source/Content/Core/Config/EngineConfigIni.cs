@@ -8,8 +8,8 @@ public sealed class EngineConfigIni
 {
     public const int CurrentConfigVersion = 2;
     public int ConfigVersion { get; set; } = CurrentConfigVersion;
-    public int ResolutionWidth { get; set; } = 1280;
-    public int ResolutionHeight { get; set; } = 720;
+    public int ResolutionWidth { get; set; } = 1920;
+    public int ResolutionHeight { get; set; } = 1080;
     public bool Fullscreen { get; set; }
     public int RefreshRateHz { get; set; } = 60;
     public bool VSync { get; set; } = true;

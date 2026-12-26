@@ -3,36 +3,39 @@ using System.Runtime.InteropServices;
 namespace Virgo.Framework;
 
 /// <summary>Manages an HDR OpenGL offscreen FBO (RGBA16F + Depth24Stencil8) and fullscreen quad for post-processing.</summary>
-public sealed unsafe class GlPostProcessTarget : IDisposable
+public sealed unsafe class GLPostProcessTarget : IDisposable
 {
-    private const uint GlFramebuffer = 0x8D40;
-    private const uint GlRenderbuffer = 0x8D41;
-    private const uint GlColorAttachment0 = 0x8CE0;
-    private const uint GlDepthStencilAttachment = 0x821A;
-    private const uint GlDepth24Stencil8 = 0x88F0;
-    private const uint GlTexture2D = 0x0DE1;
-    private const uint GlTexture0 = 0x84C0;
-    private const uint GlRgba = 0x1908;
-    private const uint GlRgba16f = 0x881A;
-    private const uint GlFloat = 0x1406;
-    private const uint GlArrayBuffer = 0x8892;
-    private const uint GlStaticDraw = 0x88E4;
-    private const uint GlTriangles = 0x0004;
-    private const uint GlDepthTest = 0x0B71;
-    private const uint GlCullFace = 0x0B44;
-    private const uint GlBlend = 0x0BE2;
-    private const uint GlTextureMinFilter = 0x2801;
-    private const uint GlTextureMagFilter = 0x2800;
-    private const uint GlTextureWrapS = 0x2802;
-    private const uint GlTextureWrapT = 0x2803;
-    private const int GlLinear = 0x2601;
-    private const int GlClampToEdge = 0x812F;
-    private const uint GlFramebufferBinding = 0x8CA6;
-    private const uint GlViewport = 0x0BA2;
-    private const uint GlColorBufferBit = 0x00004000;
-    private const uint GlDepthBufferBit = 0x00000100;
+    private const uint GLFramebuffer = 0x8D40;
+    private const uint GLRenderbuffer = 0x8D41;
+    private const uint GLColorAttachment0 = 0x8CE0;
+    private const uint GLDepthStencilAttachment = 0x821A;
+    private const uint GLDepth24Stencil8 = 0x88F0;
+    private const uint GLTexture2D = 0x0DE1;
+    private const uint GLTexture0 = 0x84C0;
+    private const uint GLRgba = 0x1908;
+    private const uint GLRgba16f = 0x881A;
+    private const uint GLFloat = 0x1406;
+    private const uint GLArrayBuffer = 0x8892;
+    private const uint GLStaticDraw = 0x88E4;
+    private const uint GLTriangles = 0x0004;
+    private const uint GLDepthTest = 0x0B71;
+    private const uint GLCullFace = 0x0B44;
+    private const uint GLBlend = 0x0BE2;
+    private const uint GLTextureMinFilter = 0x2801;
+    private const uint GLTextureMagFilter = 0x2800;
+    private const uint GLTextureWrapS = 0x2802;
+    private const uint GLTextureWrapT = 0x2803;
+    private const int GLLinear = 0x2601;
+    private const int GLClampToEdge = 0x812F;
+    private const uint GLFramebufferBinding = 0x8CA6;
+    private const uint GLFramebufferComplete = 0x8CD5;
+    private const uint GLViewport = 0x0BA2;
+    private const uint GLActiveTextureId = 0x84E0;
+    private const uint GLTextureBinding2D = 0x8069;
+    private const uint GLColorBufferBit = 0x00004000;
+    private const uint GLDepthBufferBit = 0x00000100;
 
-    private readonly GlPostFunctions _gl;
+    private readonly GLPostFunctions _gl;
     private uint _fbo;
     private uint _colorTex;
     private uint _rbo;
@@ -47,9 +50,9 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
     public int Width => _width;
     public int Height => _height;
 
-    public GlPostProcessTarget(int width, int height)
+    public GLPostProcessTarget(int width, int height)
     {
-        _gl = GlPostFunctions.Load();
+        _gl = GLPostFunctions.Load();
         CreateQuad();
         Resize(Math.Max(1, width), Math.Max(1, height));
     }
@@ -71,20 +74,28 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
         _gl.GenTextures(1, &tex);
         _gl.GenRenderbuffers(1, &rbo);
 
-        _gl.BindTexture(GlTexture2D, tex);
-        _gl.TexImage2D(GlTexture2D, 0, (int)GlRgba16f, width, height, 0, GlRgba, GlFloat, null);
-        _gl.TexParameteri(GlTexture2D, GlTextureMinFilter, GlLinear);
-        _gl.TexParameteri(GlTexture2D, GlTextureMagFilter, GlLinear);
-        _gl.TexParameteri(GlTexture2D, GlTextureWrapS, GlClampToEdge);
-        _gl.TexParameteri(GlTexture2D, GlTextureWrapT, GlClampToEdge);
+        _gl.BindTexture(GLTexture2D, tex);
+        _gl.TexImage2D(GLTexture2D, 0, (int)GLRgba16f, width, height, 0, GLRgba, GLFloat, null);
+        _gl.TexParameteri(GLTexture2D, GLTextureMinFilter, GLLinear);
+        _gl.TexParameteri(GLTexture2D, GLTextureMagFilter, GLLinear);
+        _gl.TexParameteri(GLTexture2D, GLTextureWrapS, GLClampToEdge);
+        _gl.TexParameteri(GLTexture2D, GLTextureWrapT, GLClampToEdge);
 
-        _gl.BindRenderbuffer(GlRenderbuffer, rbo);
-        _gl.RenderbufferStorage(GlRenderbuffer, GlDepth24Stencil8, width, height);
+        _gl.BindRenderbuffer(GLRenderbuffer, rbo);
+        _gl.RenderbufferStorage(GLRenderbuffer, GLDepth24Stencil8, width, height);
 
-        _gl.BindFramebuffer(GlFramebuffer, fbo);
-        _gl.FramebufferTexture2D(GlFramebuffer, GlColorAttachment0, GlTexture2D, tex, 0);
-        _gl.FramebufferRenderbuffer(GlFramebuffer, GlDepthStencilAttachment, GlRenderbuffer, rbo);
-        _gl.BindFramebuffer(GlFramebuffer, 0);
+        _gl.BindFramebuffer(GLFramebuffer, fbo);
+        _gl.FramebufferTexture2D(GLFramebuffer, GLColorAttachment0, GLTexture2D, tex, 0);
+        _gl.FramebufferRenderbuffer(GLFramebuffer, GLDepthStencilAttachment, GLRenderbuffer, rbo);
+        uint fbStatus = _gl.CheckFramebufferStatus(GLFramebuffer);
+        _gl.BindFramebuffer(GLFramebuffer, 0);
+        if (fbStatus != GLFramebufferComplete)
+        {
+            _gl.DeleteTextures(1, &tex);
+            _gl.DeleteRenderbuffers(1, &rbo);
+            _gl.DeleteFramebuffers(1, &fbo);
+            throw new InvalidOperationException($"Post-process HDR framebuffer incomplete: 0x{fbStatus:X}.");
+        }
 
         _fbo = fbo;
         _colorTex = tex;
@@ -97,14 +108,14 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
         Resize(width, height);
 
         int prevFbo = 0;
-        _gl.GetIntegerv(GlFramebufferBinding, &prevFbo);
+        _gl.GetIntegerv(GLFramebufferBinding, &prevFbo);
         _prevFbo = prevFbo;
         fixed (int* vp = _prevViewport)
-            _gl.GetIntegerv(GlViewport, vp);
+            _gl.GetIntegerv(GLViewport, vp);
 
-        _gl.BindFramebuffer(GlFramebuffer, _fbo);
+        _gl.BindFramebuffer(GLFramebuffer, _fbo);
         _gl.Viewport(0, 0, _width, _height);
-        _gl.Clear(GlColorBufferBit | GlDepthBufferBit);
+        _gl.Clear(GLColorBufferBit | GLDepthBufferBit);
     }
 
     public void Present(glslShaderProgram postShader)
@@ -112,22 +123,35 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(postShader);
 
-        _gl.BindFramebuffer(GlFramebuffer, (uint)_prevFbo);
+        _gl.BindFramebuffer(GLFramebuffer, (uint)_prevFbo);
         _gl.Viewport(_prevViewport[0], _prevViewport[1], _prevViewport[2], _prevViewport[3]);
 
-        _gl.Disable(GlDepthTest);
-        _gl.Disable(GlCullFace);
-        _gl.Disable(GlBlend);
+        byte prevDepth = _gl.IsEnabled(GLDepthTest);
+        byte prevCull = _gl.IsEnabled(GLCullFace);
+        byte prevBlend = _gl.IsEnabled(GLBlend);
+        int prevActiveTex = 0, prevBoundTex = 0;
+        _gl.GetIntegerv(GLActiveTextureId, &prevActiveTex);
+        _gl.ActiveTexture(GLTexture0);
+        _gl.GetIntegerv(GLTextureBinding2D, &prevBoundTex);
+
+        _gl.Disable(GLDepthTest);
+        _gl.Disable(GLCullFace);
+        _gl.Disable(GLBlend);
 
         postShader.Use();
-        _gl.ActiveTexture(GlTexture0);
-        _gl.BindTexture(GlTexture2D, _colorTex);
+        _gl.BindTexture(GLTexture2D, _colorTex);
         postShader.SetInt("uSceneTex", 0);
 
         _gl.BindVertexArray(_quadVao);
-        _gl.DrawArrays(GlTriangles, 0, 6);
+        _gl.DrawArrays(GLTriangles, 0, 6);
         _gl.BindVertexArray(0);
         _gl.UseProgram(0);
+
+        _gl.BindTexture(GLTexture2D, (uint)prevBoundTex);
+        _gl.ActiveTexture((uint)prevActiveTex);
+        if (prevDepth != 0) _gl.Enable(GLDepthTest);
+        if (prevCull != 0) _gl.Enable(GLCullFace);
+        if (prevBlend != 0) _gl.Enable(GLBlend);
     }
 
     private void CreateQuad()
@@ -146,15 +170,15 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
         _gl.GenVertexArrays(1, &vao);
         _gl.GenBuffers(1, &vbo);
         _gl.BindVertexArray(vao);
-        _gl.BindBuffer(GlArrayBuffer, vbo);
+        _gl.BindBuffer(GLArrayBuffer, vbo);
         fixed (float* ptr = quad)
-            _gl.BufferData(GlArrayBuffer, (nint)(quad.Length * sizeof(float)), ptr, GlStaticDraw);
+            _gl.BufferData(GLArrayBuffer, (nint)(quad.Length * sizeof(float)), ptr, GLStaticDraw);
 
         int stride = 4 * sizeof(float);
         _gl.EnableVertexAttribArray(0);
-        _gl.VertexAttribPointer(0, 2, GlFloat, 0, stride, (void*)0);
+        _gl.VertexAttribPointer(0, 2, GLFloat, 0, stride, (void*)0);
         _gl.EnableVertexAttribArray(1);
-        _gl.VertexAttribPointer(1, 2, GlFloat, 0, stride, (void*)(2 * sizeof(float)));
+        _gl.VertexAttribPointer(1, 2, GLFloat, 0, stride, (void*)(2 * sizeof(float)));
         _gl.BindVertexArray(0);
 
         _quadVao = vao;
@@ -170,7 +194,7 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
 
     private void ThrowIfDisposed()
     {
-        if (_disposed) throw new ObjectDisposedException(nameof(GlPostProcessTarget));
+        if (_disposed) throw new ObjectDisposedException(nameof(GLPostProcessTarget));
     }
 
     public void Dispose()
@@ -182,15 +206,16 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
         if (_quadVbo != 0) { uint b = _quadVbo; _gl.DeleteBuffers(1, &b); _quadVbo = 0; }
     }
 
-    private sealed class GlPostFunctions
+    private sealed class GLPostFunctions
     {
-        private static GlPostFunctions? _cached;
+        private static GLPostFunctions? _cached;
 
         public readonly delegate* unmanaged[Stdcall]<int, uint*, void> GenFramebuffers;
         public readonly delegate* unmanaged[Stdcall]<uint, uint, void> BindFramebuffer;
         public readonly delegate* unmanaged[Stdcall]<uint, uint, uint, uint, int, void> FramebufferTexture2D;
         public readonly delegate* unmanaged[Stdcall]<uint, uint, uint, uint, void> FramebufferRenderbuffer;
         public readonly delegate* unmanaged[Stdcall]<int, uint*, void> DeleteFramebuffers;
+        public readonly delegate* unmanaged[Stdcall]<uint, uint> CheckFramebufferStatus;
         public readonly delegate* unmanaged[Stdcall]<int, uint*, void> GenRenderbuffers;
         public readonly delegate* unmanaged[Stdcall]<uint, uint, void> BindRenderbuffer;
         public readonly delegate* unmanaged[Stdcall]<uint, uint, int, int, void> RenderbufferStorage;
@@ -214,13 +239,15 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
         public readonly delegate* unmanaged[Stdcall]<int, void> UseProgram;
         public readonly delegate* unmanaged[Stdcall]<int, int, int, int, void> Viewport;
         public readonly delegate* unmanaged[Stdcall]<uint, void> Clear;
+        public readonly delegate* unmanaged[Stdcall]<uint, void> Enable;
         public readonly delegate* unmanaged[Stdcall]<uint, void> Disable;
+        public readonly delegate* unmanaged[Stdcall]<uint, byte> IsEnabled;
         public readonly delegate* unmanaged[Stdcall]<uint, int*, void> GetIntegerv;
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate nint SdlGlGetProcAddressDelegate([MarshalAs(UnmanagedType.LPUTF8Str)] string proc);
+        private delegate nint SdlGLGetProcAddressDelegate([MarshalAs(UnmanagedType.LPUTF8Str)] string proc);
 
-        private GlPostFunctions()
+        private GLPostFunctions()
         {
             var resolver = ResolveLoader();
             GenFramebuffers = (delegate* unmanaged[Stdcall]<int, uint*, void>)LoadProc(resolver, "glGenFramebuffers");
@@ -228,6 +255,7 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
             FramebufferTexture2D = (delegate* unmanaged[Stdcall]<uint, uint, uint, uint, int, void>)LoadProc(resolver, "glFramebufferTexture2D");
             FramebufferRenderbuffer = (delegate* unmanaged[Stdcall]<uint, uint, uint, uint, void>)LoadProc(resolver, "glFramebufferRenderbuffer");
             DeleteFramebuffers = (delegate* unmanaged[Stdcall]<int, uint*, void>)LoadProc(resolver, "glDeleteFramebuffers");
+            CheckFramebufferStatus = (delegate* unmanaged[Stdcall]<uint, uint>)LoadProc(resolver, "glCheckFramebufferStatus");
             GenRenderbuffers = (delegate* unmanaged[Stdcall]<int, uint*, void>)LoadProc(resolver, "glGenRenderbuffers");
             BindRenderbuffer = (delegate* unmanaged[Stdcall]<uint, uint, void>)LoadProc(resolver, "glBindRenderbuffer");
             RenderbufferStorage = (delegate* unmanaged[Stdcall]<uint, uint, int, int, void>)LoadProc(resolver, "glRenderbufferStorage");
@@ -251,11 +279,13 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
             UseProgram = (delegate* unmanaged[Stdcall]<int, void>)LoadProc(resolver, "glUseProgram");
             Viewport = (delegate* unmanaged[Stdcall]<int, int, int, int, void>)LoadProc(resolver, "glViewport");
             Clear = (delegate* unmanaged[Stdcall]<uint, void>)LoadProc(resolver, "glClear");
+            Enable = (delegate* unmanaged[Stdcall]<uint, void>)LoadProc(resolver, "glEnable");
             Disable = (delegate* unmanaged[Stdcall]<uint, void>)LoadProc(resolver, "glDisable");
+            IsEnabled = (delegate* unmanaged[Stdcall]<uint, byte>)LoadProc(resolver, "glIsEnabled");
             GetIntegerv = (delegate* unmanaged[Stdcall]<uint, int*, void>)LoadProc(resolver, "glGetIntegerv");
         }
 
-        public static GlPostFunctions Load() => _cached ??= new GlPostFunctions();
+        public static GLPostFunctions Load() => _cached ??= new GLPostFunctions();
 
         private static Func<string, nint> ResolveLoader()
         {
@@ -267,7 +297,7 @@ public sealed unsafe class GlPostProcessTarget : IDisposable
             {
                 if (DynamicLibrary.TryLoad(name, out var lib) && lib is not null)
                 {
-                    if (lib.TryGetFunction<SdlGlGetProcAddressDelegate>("SDL_GL_GetProcAddress", out var getProc) && getProc is not null)
+                    if (lib.TryGetFunction<SdlGLGetProcAddressDelegate>("SDL_GL_GetProcAddress", out var getProc) && getProc is not null)
                         return sym => getProc(sym);
                     lib.Dispose();
                 }

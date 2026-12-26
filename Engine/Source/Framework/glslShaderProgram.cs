@@ -7,20 +7,20 @@ namespace Virgo.Framework;
 /// <summary>Compiles and binds GLSL vertex/fragment programs on an active DesktopGL OpenGL context.</summary>
 public unsafe sealed class glslShaderProgram : IDisposable
 {
-    private const uint GlFragmentShader = 0x8B30;
-    private const uint GlVertexShader = 0x8B31;
-    private const uint GlCompileStatus = 0x8B81;
-    private const uint GlLinkStatus = 0x8B82;
-    private const uint GlInfoLogLength = 0x8B84;
+    private const uint GLFragmentShader = 0x8B30;
+    private const uint GLVertexShader = 0x8B31;
+    private const uint GLCompileStatus = 0x8B81;
+    private const uint GLLinkStatus = 0x8B82;
+    private const uint GLInfoLogLength = 0x8B84;
 
-    private readonly GlFunctions _gl;
+    private readonly GLFunctions _gl;
     private readonly Dictionary<string, int> _uniformLocations = new(StringComparer.Ordinal);
     private int _programId;
     private bool _disposed;
 
     public int ProgramId => _programId;
 
-    private glslShaderProgram(GlFunctions gl, int programId)
+    private glslShaderProgram(GLFunctions gl, int programId)
     {
         _gl = gl;
         _programId = programId;
@@ -31,15 +31,15 @@ public unsafe sealed class glslShaderProgram : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(vertexSource);
         ArgumentException.ThrowIfNullOrWhiteSpace(fragmentSource);
 
-        var gl = GlFunctions.Load();
+        var gl = GLFunctions.Load();
         int vertexShader = 0;
         int fragmentShader = 0;
         int program = 0;
 
         try
         {
-            vertexShader = CompileStage(gl, GlVertexShader, vertexSource, "vertex");
-            fragmentShader = CompileStage(gl, GlFragmentShader, fragmentSource, "fragment");
+            vertexShader = CompileStage(gl, GLVertexShader, vertexSource, "vertex");
+            fragmentShader = CompileStage(gl, GLFragmentShader, fragmentSource, "fragment");
 
             program = gl.CreateProgram();
             if (program == 0)
@@ -49,7 +49,7 @@ public unsafe sealed class glslShaderProgram : IDisposable
             gl.AttachShader(program, fragmentShader);
             gl.LinkProgram(program);
 
-            gl.GetProgramiv(program, GlLinkStatus, out int linked);
+            gl.GetProgramiv(program, GLLinkStatus, out int linked);
             if (linked == 0)
             {
                 string log = GetProgramLog(gl, program);
@@ -162,7 +162,7 @@ public unsafe sealed class glslShaderProgram : IDisposable
         ptr[12] = value.M41; ptr[13] = value.M42; ptr[14] = value.M43; ptr[15] = value.M44;
     }
 
-    private static unsafe int CompileStage(GlFunctions gl, uint stage, string source, string stageLabel)
+    private static unsafe int CompileStage(GLFunctions gl, uint stage, string source, string stageLabel)
     {
         int shader = gl.CreateShader(stage);
         if (shader == 0)
@@ -176,7 +176,7 @@ public unsafe sealed class glslShaderProgram : IDisposable
             gl.ShaderSource(shader, 1, &p, &len);
         }
         gl.CompileShader(shader);
-        gl.GetShaderiv(shader, GlCompileStatus, out int compiled);
+        gl.GetShaderiv(shader, GLCompileStatus, out int compiled);
         if (compiled == 0)
         {
             string log = GetShaderLog(gl, shader);
@@ -186,9 +186,9 @@ public unsafe sealed class glslShaderProgram : IDisposable
         return shader;
     }
 
-    private static unsafe string GetShaderLog(GlFunctions gl, int shader)
+    private static unsafe string GetShaderLog(GLFunctions gl, int shader)
     {
-        gl.GetShaderiv(shader, GlInfoLogLength, out int length);
+        gl.GetShaderiv(shader, GLInfoLogLength, out int length);
         if (length <= 1) return "Unknown compile error.";
         byte[] buffer = new byte[length];
         fixed (byte* ptr = buffer)
@@ -198,9 +198,9 @@ public unsafe sealed class glslShaderProgram : IDisposable
         }
     }
 
-    private static unsafe string GetProgramLog(GlFunctions gl, int program)
+    private static unsafe string GetProgramLog(GLFunctions gl, int program)
     {
-        gl.GetProgramiv(program, GlInfoLogLength, out int length);
+        gl.GetProgramiv(program, GLInfoLogLength, out int length);
         if (length <= 1) return "Unknown link error.";
         byte[] buffer = new byte[length];
         fixed (byte* ptr = buffer)
@@ -226,9 +226,9 @@ public unsafe sealed class glslShaderProgram : IDisposable
         }
     }
 
-    private sealed unsafe class GlFunctions
+    private sealed unsafe class GLFunctions
     {
-        private static GlFunctions? _cached;
+        private static GLFunctions? _cached;
 
         public readonly delegate* unmanaged[Stdcall]<uint, int> CreateShader;
         public readonly delegate* unmanaged[Stdcall]<int, int, byte**, int*, void> ShaderSource;
@@ -253,9 +253,9 @@ public unsafe sealed class glslShaderProgram : IDisposable
         public readonly delegate* unmanaged[Stdcall]<int, int, byte, float*, void> UniformMatrix4fv;
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate nint SdlGlGetProcAddressDelegate([MarshalAs(UnmanagedType.LPUTF8Str)] string proc);
+        private delegate nint SdlGLGetProcAddressDelegate([MarshalAs(UnmanagedType.LPUTF8Str)] string proc);
 
-        private GlFunctions()
+        private GLFunctions()
         {
             var resolver = ResolveLoader();
             CreateShader = (delegate* unmanaged[Stdcall]<uint, int>)LoadProc(resolver, "glCreateShader");
@@ -281,7 +281,7 @@ public unsafe sealed class glslShaderProgram : IDisposable
             UniformMatrix4fv = (delegate* unmanaged[Stdcall]<int, int, byte, float*, void>)LoadProc(resolver, "glUniformMatrix4fv");
         }
 
-        public static GlFunctions Load() => _cached ??= new GlFunctions();
+        public static GLFunctions Load() => _cached ??= new GLFunctions();
 
         private static Func<string, nint> ResolveLoader()
         {
@@ -293,7 +293,7 @@ public unsafe sealed class glslShaderProgram : IDisposable
             {
                 if (DynamicLibrary.TryLoad(name, out var lib) && lib is not null)
                 {
-                    if (lib.TryGetFunction<SdlGlGetProcAddressDelegate>("SDL_GL_GetProcAddress", out var getProc) && getProc is not null)
+                    if (lib.TryGetFunction<SdlGLGetProcAddressDelegate>("SDL_GL_GetProcAddress", out var getProc) && getProc is not null)
                         return sym => getProc(sym);
                     lib.Dispose();
                 }

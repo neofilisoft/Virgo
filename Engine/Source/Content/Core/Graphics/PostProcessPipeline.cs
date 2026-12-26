@@ -17,7 +17,7 @@ public sealed record PostProcessSettings(
 public sealed class PostProcessPipeline : IDisposable
 {
     private readonly GraphicsDevice _device;
-    private readonly GlPostProcessTarget _target;
+    private readonly GLPostProcessTarget _target;
     private readonly glslShaderProgram _shader;
     private readonly ShaderLibrary? _ownedLibrary;
     private bool _disposed;
@@ -31,7 +31,7 @@ public sealed class PostProcessPipeline : IDisposable
         var lib = shaders ?? (_ownedLibrary = new ShaderLibrary());
         _shader = lib.GetOrCompile("PostProcessFxaa");
         var vp = device.Viewport;
-        _target = new GlPostProcessTarget(Math.Max(1, vp.Width), Math.Max(1, vp.Height));
+        _target = new GLPostProcessTarget(Math.Max(1, vp.Width), Math.Max(1, vp.Height));
     }
 
     public void BeginScene()

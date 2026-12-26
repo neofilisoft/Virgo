@@ -33,13 +33,13 @@ public sealed class SceneRenderer3D : IDisposable
     private bool _disposed;
     private IReadOnlyList<DirectionalLight>? _activeLights;
 
-    private GlMeshPipeline? _glPipeline;
+    private GLMeshPipeline? _glPipeline;
     private glslShaderProgram? _standard3DShader;
     private glslShaderProgram? _shadowDepthShader;
     private ShaderLibrary? _ownedShaderLibrary;
     private glsl3DPipelineSettings _glslSettings = new();
-    private GlMeshPipeline.GpuMesh? _glCubeMesh;
-    private readonly Dictionary<ImportedModel, GlMeshPipeline.GpuMesh> _glMeshCache = [];
+    private GLMeshPipeline.GpuMesh? _glCubeMesh;
+    private readonly Dictionary<ImportedModel, GLMeshPipeline.GpuMesh> _glMeshCache = [];
 
     public RenderPipelineMode PipelineMode { get; set; } = RenderPipelineMode.BasicEffect;
     public DirectionalLightCollection DirectionalLights { get; } = new();
@@ -63,7 +63,7 @@ public sealed class SceneRenderer3D : IDisposable
         var lib = shaders ?? (_ownedShaderLibrary ??= new ShaderLibrary());
         _standard3DShader = lib.GetOrCompile("Standard3D");
         _shadowDepthShader = lib.GetOrCompile("ShadowDepth");
-        _glPipeline ??= new GlMeshPipeline(_glslSettings.ShadowMapSize);
+        _glPipeline ??= new GLMeshPipeline(_glslSettings.ShadowMapSize);
         _glCubeMesh ??= UploadStaticVertices(_vertices, _indices);
         PipelineMode = RenderPipelineMode.glsl450;
     }
@@ -523,7 +523,7 @@ public sealed class SceneRenderer3D : IDisposable
         pipeline.ResetState();
     }
 
-    private GlMeshPipeline.GpuMesh ResolveGpuMesh(ImportedModel? model)
+    private GLMeshPipeline.GpuMesh ResolveGpuMesh(ImportedModel? model)
     {
         if (model is null)
             return _glCubeMesh!;
@@ -534,7 +534,7 @@ public sealed class SceneRenderer3D : IDisposable
         return uploaded;
     }
 
-    private GlMeshPipeline.GpuMesh UploadStaticVertices(VertexPositionNormalTexture[] verts, int[] indices)
+    private GLMeshPipeline.GpuMesh UploadStaticVertices(VertexPositionNormalTexture[] verts, int[] indices)
     {
         var data = new float[verts.Length * 8];
         for (int i = 0; i < verts.Length; i++)
