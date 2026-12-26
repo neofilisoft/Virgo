@@ -1,0 +1,15 @@
+{
+  "Name": "Room",
+  "CellSize": 4,
+  "Rows": [
+    "#######",
+    "#.....#",
+    "#.....#",
+    "#.....#",
+    "#######"
+  ],
+  "Tiles": {
+    "#": { "Name": "Wall", "MeshId": 0, "Height": 4, "Elevation": 0, "TintHex": "#8794A6" },
+    ".": { "Name": "Floor", "MeshId": 0, "Height": 0.1, "Elevation": -0.1, "TintHex": "#626B76" }
+  }
+}

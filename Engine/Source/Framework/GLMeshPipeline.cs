@@ -3,32 +3,32 @@ using System.Runtime.InteropServices;
 namespace Virgo.Framework;
 
 /// <summary>Manages OpenGL VAO/VBO/EBO meshes and a Shadow Map FBO for GLSL 450 3D rendering.</summary>
-public sealed unsafe class GlMeshPipeline : IDisposable
+public sealed unsafe class GLMeshPipeline : IDisposable
 {
-    private const uint GlArrayBuffer = 0x8892;
-    private const uint GlElementArrayBuffer = 0x8893;
-    private const uint GlStaticDraw = 0x88E4;
-    private const uint GlFloat = 0x1406;
-    private const uint GlTriangles = 0x0004;
-    private const uint GlUnsignedInt = 0x1405;
-    private const uint GlTexture2D = 0x0DE1;
-    private const uint GlTexture0 = 0x84C0;
-    private const uint GlDepthComponent = 0x1902;
-    private const uint GlDepthComponent24 = 0x81A6;
-    private const uint GlFramebuffer = 0x8D40;
-    private const uint GlDepthAttachment = 0x8D00;
-    private const uint GlDepthBufferBit = 0x00000100;
-    private const uint GlTextureMinFilter = 0x2801;
-    private const uint GlTextureMagFilter = 0x2800;
-    private const uint GlTextureWrapS = 0x2802;
-    private const uint GlTextureWrapT = 0x2803;
-    private const int GlLinear = 0x2601;
-    private const int GlClampToEdge = 0x812F;
-    private const uint GlFramebufferBinding = 0x8CA6;
-    private const uint GlViewport = 0x0BA2;
-    private const uint GlNone = 0;
+    private const uint GLArrayBuffer = 0x8892;
+    private const uint GLElementArrayBuffer = 0x8893;
+    private const uint GLStaticDraw = 0x88E4;
+    private const uint GLFloat = 0x1406;
+    private const uint GLTriangles = 0x0004;
+    private const uint GLUnsignedInt = 0x1405;
+    private const uint GLTexture2D = 0x0DE1;
+    private const uint GLTexture0 = 0x84C0;
+    private const uint GLDepthComponent = 0x1902;
+    private const uint GLDepthComponent24 = 0x81A6;
+    private const uint GLFramebuffer = 0x8D40;
+    private const uint GLDepthAttachment = 0x8D00;
+    private const uint GLDepthBufferBit = 0x00000100;
+    private const uint GLTextureMinFilter = 0x2801;
+    private const uint GLTextureMagFilter = 0x2800;
+    private const uint GLTextureWrapS = 0x2802;
+    private const uint GLTextureWrapT = 0x2803;
+    private const int GLLinear = 0x2601;
+    private const int GLClampToEdge = 0x812F;
+    private const uint GLFramebufferBinding = 0x8CA6;
+    private const uint GLViewport = 0x0BA2;
+    private const uint GLNone = 0;
 
-    private readonly GlMeshFunctions _gl;
+    private readonly GLMeshFunctions _gl;
     private readonly List<GpuMesh> _meshes = [];
     private uint _shadowFbo;
     private uint _shadowDepthTex;
@@ -40,12 +40,12 @@ public sealed unsafe class GlMeshPipeline : IDisposable
     public int ShadowMapSize => _shadowSize;
     public uint ShadowDepthTextureId => _shadowDepthTex;
 
-    public GlMeshPipeline(int shadowMapSize = 2048)
+    public GLMeshPipeline(int shadowMapSize = 2048)
     {
         if (shadowMapSize < 256 || shadowMapSize > 8192)
             throw new ArgumentOutOfRangeException(nameof(shadowMapSize));
 
-        _gl = GlMeshFunctions.Load();
+        _gl = GLMeshFunctions.Load();
         _shadowSize = shadowMapSize;
         InitializeShadowMap(shadowMapSize);
     }
@@ -66,33 +66,33 @@ public sealed unsafe class GlMeshPipeline : IDisposable
 
         _gl.BindVertexArray(vao);
 
-        _gl.BindBuffer(GlArrayBuffer, vbo);
+        _gl.BindBuffer(GLArrayBuffer, vbo);
         fixed (float* vPtr = interleavedVertices)
-            _gl.BufferData(GlArrayBuffer, (nint)(interleavedVertices.Length * sizeof(float)), vPtr, GlStaticDraw);
+            _gl.BufferData(GLArrayBuffer, (nint)(interleavedVertices.Length * sizeof(float)), vPtr, GLStaticDraw);
 
-        _gl.BindBuffer(GlElementArrayBuffer, ebo);
+        _gl.BindBuffer(GLElementArrayBuffer, ebo);
         fixed (int* iPtr = indices)
-            _gl.BufferData(GlElementArrayBuffer, (nint)(indices.Length * sizeof(int)), iPtr, GlStaticDraw);
+            _gl.BufferData(GLElementArrayBuffer, (nint)(indices.Length * sizeof(int)), iPtr, GLStaticDraw);
 
         int stride = floatsPerVertex * sizeof(float);
         // 0: Position (vec3)
         _gl.EnableVertexAttribArray(0);
-        _gl.VertexAttribPointer(0, 3, GlFloat, 0, stride, (void*)0);
+        _gl.VertexAttribPointer(0, 3, GLFloat, 0, stride, (void*)0);
         // 1: Normal (vec3)
         _gl.EnableVertexAttribArray(1);
-        _gl.VertexAttribPointer(1, 3, GlFloat, 0, stride, (void*)(3 * sizeof(float)));
+        _gl.VertexAttribPointer(1, 3, GLFloat, 0, stride, (void*)(3 * sizeof(float)));
         // 2: TexCoord (vec2)
         _gl.EnableVertexAttribArray(2);
-        _gl.VertexAttribPointer(2, 2, GlFloat, 0, stride, (void*)(6 * sizeof(float)));
+        _gl.VertexAttribPointer(2, 2, GLFloat, 0, stride, (void*)(6 * sizeof(float)));
 
         if (hasSkinning)
         {
             // 3: BoneIndices (vec4)
             _gl.EnableVertexAttribArray(3);
-            _gl.VertexAttribPointer(3, 4, GlFloat, 0, stride, (void*)(8 * sizeof(float)));
+            _gl.VertexAttribPointer(3, 4, GLFloat, 0, stride, (void*)(8 * sizeof(float)));
             // 4: BoneWeights (vec4)
             _gl.EnableVertexAttribArray(4);
-            _gl.VertexAttribPointer(4, 4, GlFloat, 0, stride, (void*)(12 * sizeof(float)));
+            _gl.VertexAttribPointer(4, 4, GLFloat, 0, stride, (void*)(12 * sizeof(float)));
         }
 
         _gl.BindVertexArray(0);
@@ -105,36 +105,36 @@ public sealed unsafe class GlMeshPipeline : IDisposable
     {
         ThrowIfDisposed();
         int prevFbo = 0;
-        _gl.GetIntegerv(GlFramebufferBinding, &prevFbo);
+        _gl.GetIntegerv(GLFramebufferBinding, &prevFbo);
         _prevFbo = prevFbo;
 
         fixed (int* vp = _prevViewport)
-            _gl.GetIntegerv(GlViewport, vp);
+            _gl.GetIntegerv(GLViewport, vp);
 
-        _gl.BindFramebuffer(GlFramebuffer, _shadowFbo);
+        _gl.BindFramebuffer(GLFramebuffer, _shadowFbo);
         _gl.Viewport(0, 0, _shadowSize, _shadowSize);
-        _gl.Clear(GlDepthBufferBit);
+        _gl.Clear(GLDepthBufferBit);
     }
 
     public void EndShadowPass()
     {
         ThrowIfDisposed();
-        _gl.BindFramebuffer(GlFramebuffer, (uint)_prevFbo);
+        _gl.BindFramebuffer(GLFramebuffer, (uint)_prevFbo);
         _gl.Viewport(_prevViewport[0], _prevViewport[1], _prevViewport[2], _prevViewport[3]);
     }
 
     public void BindShadowTexture(int textureUnit = 1)
     {
         ThrowIfDisposed();
-        _gl.ActiveTexture(GlTexture0 + (uint)textureUnit);
-        _gl.BindTexture(GlTexture2D, _shadowDepthTex);
+        _gl.ActiveTexture(GLTexture0 + (uint)textureUnit);
+        _gl.BindTexture(GLTexture2D, _shadowDepthTex);
     }
 
     public void DrawMesh(GpuMesh mesh)
     {
         ThrowIfDisposed();
         _gl.BindVertexArray(mesh.Vao);
-        _gl.DrawElements(GlTriangles, mesh.IndexCount, GlUnsignedInt, null);
+        _gl.DrawElements(GLTriangles, mesh.IndexCount, GLUnsignedInt, null);
         _gl.BindVertexArray(0);
     }
 
@@ -143,7 +143,7 @@ public sealed unsafe class GlMeshPipeline : IDisposable
         if (_disposed) return;
         _gl.UseProgram(0);
         _gl.BindVertexArray(0);
-        _gl.ActiveTexture(GlTexture0);
+        _gl.ActiveTexture(GLTexture0);
     }
 
     private void InitializeShadowMap(int size)
@@ -152,18 +152,18 @@ public sealed unsafe class GlMeshPipeline : IDisposable
         _gl.GenFramebuffers(1, &fbo);
         _gl.GenTextures(1, &tex);
 
-        _gl.BindTexture(GlTexture2D, tex);
-        _gl.TexImage2D(GlTexture2D, 0, (int)GlDepthComponent24, size, size, 0, GlDepthComponent, GlFloat, null);
-        _gl.TexParameteri(GlTexture2D, GlTextureMinFilter, GlLinear);
-        _gl.TexParameteri(GlTexture2D, GlTextureMagFilter, GlLinear);
-        _gl.TexParameteri(GlTexture2D, GlTextureWrapS, GlClampToEdge);
-        _gl.TexParameteri(GlTexture2D, GlTextureWrapT, GlClampToEdge);
+        _gl.BindTexture(GLTexture2D, tex);
+        _gl.TexImage2D(GLTexture2D, 0, (int)GLDepthComponent24, size, size, 0, GLDepthComponent, GLFloat, null);
+        _gl.TexParameteri(GLTexture2D, GLTextureMinFilter, GLLinear);
+        _gl.TexParameteri(GLTexture2D, GLTextureMagFilter, GLLinear);
+        _gl.TexParameteri(GLTexture2D, GLTextureWrapS, GLClampToEdge);
+        _gl.TexParameteri(GLTexture2D, GLTextureWrapT, GLClampToEdge);
 
-        _gl.BindFramebuffer(GlFramebuffer, fbo);
-        _gl.FramebufferTexture2D(GlFramebuffer, GlDepthAttachment, GlTexture2D, tex, 0);
-        _gl.DrawBuffer(GlNone);
-        _gl.ReadBuffer(GlNone);
-        _gl.BindFramebuffer(GlFramebuffer, 0);
+        _gl.BindFramebuffer(GLFramebuffer, fbo);
+        _gl.FramebufferTexture2D(GLFramebuffer, GLDepthAttachment, GLTexture2D, tex, 0);
+        _gl.DrawBuffer(GLNone);
+        _gl.ReadBuffer(GLNone);
+        _gl.BindFramebuffer(GLFramebuffer, 0);
 
         _shadowFbo = fbo;
         _shadowDepthTex = tex;
@@ -171,7 +171,7 @@ public sealed unsafe class GlMeshPipeline : IDisposable
 
     private void ThrowIfDisposed()
     {
-        if (_disposed) throw new ObjectDisposedException(nameof(GlMeshPipeline));
+        if (_disposed) throw new ObjectDisposedException(nameof(GLMeshPipeline));
     }
 
     public void Dispose()
@@ -202,9 +202,9 @@ public sealed unsafe class GlMeshPipeline : IDisposable
 
     public sealed record GpuMesh(uint Vao, uint Vbo, uint Ebo, int IndexCount, bool HasSkinning);
 
-    private sealed class GlMeshFunctions
+    private sealed class GLMeshFunctions
     {
-        private static GlMeshFunctions? _cached;
+        private static GLMeshFunctions? _cached;
 
         public readonly delegate* unmanaged[Stdcall]<int, uint*, void> GenVertexArrays;
         public readonly delegate* unmanaged[Stdcall]<uint, void> BindVertexArray;
@@ -234,9 +234,9 @@ public sealed unsafe class GlMeshPipeline : IDisposable
         public readonly delegate* unmanaged[Stdcall]<uint, int*, void> GetIntegerv;
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate nint SdlGlGetProcAddressDelegate([MarshalAs(UnmanagedType.LPUTF8Str)] string proc);
+        private delegate nint SdlGLGetProcAddressDelegate([MarshalAs(UnmanagedType.LPUTF8Str)] string proc);
 
-        private GlMeshFunctions()
+        private GLMeshFunctions()
         {
             var resolver = ResolveLoader();
             GenVertexArrays = (delegate* unmanaged[Stdcall]<int, uint*, void>)LoadProc(resolver, "glGenVertexArrays");
@@ -267,7 +267,7 @@ public sealed unsafe class GlMeshPipeline : IDisposable
             GetIntegerv = (delegate* unmanaged[Stdcall]<uint, int*, void>)LoadProc(resolver, "glGetIntegerv");
         }
 
-        public static GlMeshFunctions Load() => _cached ??= new GlMeshFunctions();
+        public static GLMeshFunctions Load() => _cached ??= new GLMeshFunctions();
 
         private static Func<string, nint> ResolveLoader()
         {
@@ -279,7 +279,7 @@ public sealed unsafe class GlMeshPipeline : IDisposable
             {
                 if (DynamicLibrary.TryLoad(name, out var lib) && lib is not null)
                 {
-                    if (lib.TryGetFunction<SdlGlGetProcAddressDelegate>("SDL_GL_GetProcAddress", out var getProc) && getProc is not null)
+                    if (lib.TryGetFunction<SdlGLGetProcAddressDelegate>("SDL_GL_GetProcAddress", out var getProc) && getProc is not null)
                         return sym => getProc(sym);
                     lib.Dispose();
                 }

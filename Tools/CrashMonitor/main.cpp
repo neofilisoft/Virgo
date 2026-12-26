@@ -257,7 +257,6 @@ int wmain(int argc, wchar_t* argv[])
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi{};
 
-    std::wstring workDir = fs::path(opts.targetExe).parent_path().wstring();
     BOOL started = CreateProcessW(
         opts.targetExe.c_str(),
         cmdBuf.data(),
@@ -266,7 +265,7 @@ int wmain(int argc, wchar_t* argv[])
         FALSE,
         0,
         nullptr,
-        workDir.empty() ? nullptr : workDir.c_str(),
+        nullptr,
         &si,
         &pi);
 

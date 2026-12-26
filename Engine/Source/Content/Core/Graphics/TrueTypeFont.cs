@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Virgo.Core.Graphics;
 
-public readonly record struct FontGlyph(Rectangle SourceRect, int AdvanceX);
+public readonly record struct FontGlyph(Rectangle SourceRect, int AdvanceX, int OffsetX = 0);
 
 /// <summary>Rasterizes a TrueType (.ttf/.otf) font into a smooth anti-aliased Texture2D atlas at runtime.</summary>
 public sealed class TrueTypeFont : IDisposable
@@ -84,6 +84,13 @@ public sealed class TrueTypeFont : IDisposable
         nint hFont = GdiNative.CreateFontW(
             -pixelHeight, 0, 0, 0, 500, 0, 0, 0,
             1, 0, 0, 4, 0, faceName);
+        if (memDc == 0 || hFont == 0)
+        {
+            if (hFont != 0) GdiNative.DeleteObject(hFont);
+            if (memDc != 0) GdiNative.DeleteDC(memDc);
+            if (screenDc != 0) _ = GdiNative.ReleaseDC(0, screenDc);
+            throw new InvalidOperationException($"Failed to initialize GDI font '{faceName}' from '{fullPath}'.");
+        }
         nint oldFont = GdiNative.SelectObject(memDc, hFont);
 
         var glyphs = new Dictionary<char, FontGlyph>();
@@ -91,11 +98,13 @@ public sealed class TrueTypeFont : IDisposable
         int cellPad = 4;
         int maxCellH = pixelHeight + 10;
 
-        // Measure ASCII printable 32..126
-        var chars = new List<char>(96);
+        // Measure ASCII printable 32..126 + Thai block 0x0E01..0x0E5B
+        var chars = new List<char>(200);
         for (int c = 32; c <= 126; c++) chars.Add((char)c);
+        for (int c = 0x0E01; c <= 0x0E5B; c++) chars.Add((char)c);
 
         var widths = new Dictionary<char, int>(chars.Count);
+        var cellWidths = new Dictionary<char, int>(chars.Count);
         int xCursor = cellPad;
         int yCursor = cellPad;
         foreach (char ch in chars)
@@ -104,14 +113,17 @@ public sealed class TrueTypeFont : IDisposable
             char chVal = ch;
             GdiNative.GetTextExtentPoint32W(memDc, &chVal, 1, &sz);
 
-            int adv = Math.Max(4, sz.cx);
+            bool isThaiMark = IsThaiCombiningMark(ch);
+            int adv = isThaiMark ? 0 : Math.Max(4, sz.cx);
+            int cellW = Math.Max(Math.Max(4, sz.cx), isThaiMark ? pixelHeight : 4);
             widths[ch] = adv;
-            if (xCursor + adv + cellPad >= atlasW)
+            cellWidths[ch] = cellW;
+            if (xCursor + cellW + cellPad >= atlasW)
             {
                 xCursor = cellPad;
                 yCursor += maxCellH + cellPad;
             }
-            xCursor += adv + cellPad;
+            xCursor += cellW + cellPad;
         }
 
         int atlasH = Math.Max(64, NextPowerOfTwo(yCursor + maxCellH + cellPad));
@@ -131,6 +143,14 @@ public sealed class TrueTypeFont : IDisposable
 
         void* bitsPtr = null;
         nint dib = GdiNative.CreateDIBSection(memDc, &bmi, 0, &bitsPtr, 0, 0);
+        if (dib == 0 || bitsPtr == null)
+        {
+            GdiNative.SelectObject(memDc, oldFont);
+            GdiNative.DeleteObject(hFont);
+            GdiNative.DeleteDC(memDc);
+            if (screenDc != 0) _ = GdiNative.ReleaseDC(0, screenDc);
+            throw new InvalidOperationException("Failed to allocate GDI DIB section for TrueTypeFont atlas.");
+        }
         nint oldBmp = GdiNative.SelectObject(memDc, dib);
 
         int totalPixels = atlasW * atlasH;
@@ -144,20 +164,25 @@ public sealed class TrueTypeFont : IDisposable
         foreach (char ch in chars)
         {
             int adv = widths[ch];
-            if (xCursor + adv + cellPad >= atlasW)
+            int cellW = cellWidths[ch];
+            if (xCursor + cellW + cellPad >= atlasW)
             {
                 xCursor = cellPad;
                 yCursor += maxCellH + cellPad;
             }
 
-            char chVal = ch;
-            GdiNative.TextOutW(memDc, xCursor, yCursor, &chVal, 1);
+            bool isThaiMark = IsThaiCombiningMark(ch);
+            int drawX = isThaiMark ? xCursor + cellW / 2 : xCursor;
+            int offsetX = isThaiMark ? -(cellW / 2 + pixelHeight / 3) : 0;
 
-            glyphs[ch] = new FontGlyph(new Rectangle(xCursor, yCursor, adv, maxCellH), adv);
-            xCursor += adv + cellPad;
+            char chVal = ch;
+            GdiNative.TextOutW(memDc, drawX, yCursor, &chVal, 1);
+
+            glyphs[ch] = new FontGlyph(new Rectangle(xCursor, yCursor, cellW, maxCellH), adv, offsetX);
+            xCursor += cellW + cellPad;
         }
 
-        // Convert GDI BGR0 -> RGBA white with alpha derived from luminance so MonoGame AlphaBlend tints cleanly
+        // Convert GDI BGR0 -> premultiplied RGBA white (lum, lum, lum, lum) so MonoGame BlendState.AlphaBlend tints cleanly without white boxes
         var rgba = new Color[totalPixels];
         byte* src = (byte*)bitsPtr;
         for (int i = 0; i < totalPixels; i++)
@@ -166,7 +191,7 @@ public sealed class TrueTypeFont : IDisposable
             byte g = src[i * 4 + 1];
             byte r = src[i * 4 + 2];
             byte lum = (byte)((r + g + b) / 3);
-            rgba[i] = new Color((byte)255, (byte)255, (byte)255, lum);
+            rgba[i] = new Color(lum, lum, lum, lum);
         }
 
         var texture = new Texture2D(device, atlasW, atlasH);
@@ -181,6 +206,9 @@ public sealed class TrueTypeFont : IDisposable
 
         return new TrueTypeFont(texture, pixelHeight, maxCellH, glyphs, fullPath);
     }
+
+    private static bool IsThaiCombiningMark(char ch) =>
+        ch is '\u0E31' or (>= '\u0E34' and <= '\u0E3A') or (>= '\u0E47' and <= '\u0E4E');
 
     private static string InferFaceName(string path)
     {

@@ -113,7 +113,7 @@ public sealed class SpriteRenderer2D : IDisposable
             if (ch == '\r') continue;
             if (font.TryGetGlyph(ch, out var glyph))
             {
-                _batch.Draw(font.Atlas, new Vector2(x, y), glyph.SourceRect, color, 0f, Vector2.Zero, scale, SpriteEffects.None, layerDepth);
+                _batch.Draw(font.Atlas, new Vector2(x + glyph.OffsetX * scale, y), glyph.SourceRect, color, 0f, Vector2.Zero, scale, SpriteEffects.None, layerDepth);
                 x += glyph.AdvanceX * scale;
             }
         }

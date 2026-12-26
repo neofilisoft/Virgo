@@ -146,10 +146,13 @@ public sealed class AnimationGraphPlayer
     {
         if (!float.IsFinite(deltaSeconds) || deltaSeconds < 0) throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
         var clip = _graph.States[State];
+        var normalizedTime = clip.Loop
+            ? (TimeSeconds % clip.DurationSeconds) / clip.DurationSeconds
+            : MathHelper.Clamp(TimeSeconds / clip.DurationSeconds, 0f, 1f);
         AnimationGraphTransition? rule = null;
         foreach (var candidate in _graph.Rules)
             if (candidate.From == State && (rule is null || candidate.Priority > rule.Priority) &&
-                (!candidate.HasExitTime || TimeSeconds / clip.DurationSeconds >= candidate.ExitTimeNormalized) && candidate.Conditions.All(Evaluate)) rule = candidate;
+                (!candidate.HasExitTime || normalizedTime >= candidate.ExitTimeNormalized) && candidate.Conditions.All(Evaluate)) rule = candidate;
         AnimationTransition? transition = null;
         foreach (var candidate in _graph.Transitions)
             if (candidate.From == State && (transition is null || candidate.Priority > transition.Priority) && _bools.GetValueOrDefault(candidate.BoolParameter)) transition = candidate;

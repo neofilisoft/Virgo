@@ -43,8 +43,20 @@ public sealed class AssetStreamingService : IDisposable
 
         var completion = new TaskCompletionSource<Texture2D>(TaskCreationOptions.RunContinuationsAsynchronously);
         var request = new TextureRequest(assetId, _registry.Resolve(record), completion, cancellationToken);
-        if (cancellationToken.IsCancellationRequested) completion.TrySetCanceled(cancellationToken);
-        else _textureQueue.Enqueue(request);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            completion.TrySetCanceled(cancellationToken);
+        }
+        else
+        {
+            _textureQueue.Enqueue(request);
+            if (_disposed)
+            {
+                while (_textureQueue.TryDequeue(out var orphan))
+                    orphan.Completion.TrySetException(new ObjectDisposedException(nameof(AssetStreamingService)));
+                completion.TrySetException(new ObjectDisposedException(nameof(AssetStreamingService)));
+            }
+        }
         return completion.Task;
     }
 
@@ -91,7 +103,8 @@ public sealed class AssetStreamingService : IDisposable
         _disposed = true;
         foreach (var texture in _textures.Values) texture.Dispose();
         _textures.Clear();
-        while (_textureQueue.TryDequeue(out var request)) request.Completion.TrySetCanceled();
+        while (_textureQueue.TryDequeue(out var request))
+            request.Completion.TrySetException(new ObjectDisposedException(nameof(AssetStreamingService)));
         _models.Clear();
     }
 

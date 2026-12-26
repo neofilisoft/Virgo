@@ -60,13 +60,48 @@ public sealed class AudioEngine : IDisposable
 {
     private readonly Dictionary<string, SoundEffect> _effects = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<SoundEffectInstance> _active3D = [];
+    private readonly List<OggAudioStream> _streams = [];
 
     public AudioSpeakerMode SpeakerMode { get; set; } = AudioSpeakerMode.Stereo;
     public float MasterVolume { get; set; } = 1f;
     public AudioSpatialSettings SpatialSettings { get; set; } = new();
     public AudioListener3D Listener { get; } = new();
 
-    public void Load(string id, string file) => _effects[id] = SoundEffect.FromFile(file);
+    public void Load(string id, string file)
+    {
+        if (Path.GetExtension(file).Equals(".ogg", StringComparison.OrdinalIgnoreCase))
+        {
+            using var fs = File.OpenRead(file);
+            _effects[id] = OggAudioStream.DecodeToSoundEffect(fs);
+            return;
+        }
+        _effects[id] = SoundEffect.FromFile(file);
+    }
+
+    public void LoadFromBytes(string id, byte[] data, string extension = ".wav")
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        using var ms = new MemoryStream(data, writable: false);
+        _effects[id] = extension.Equals(".ogg", StringComparison.OrdinalIgnoreCase)
+            ? OggAudioStream.DecodeToSoundEffect(ms)
+            : SoundEffect.FromStream(ms);
+    }
+
+    public OggAudioStream OpenOggStream(string filePath, AudioStreamSettings? settings = null)
+    {
+        var effective = settings ?? new AudioStreamSettings(DefaultVolume: MasterVolume);
+        var stream = new OggAudioStream(filePath, effective);
+        _streams.Add(stream);
+        return stream;
+    }
+
+    public OggAudioStream OpenOggStream(Stream oggStream, bool closeOnDispose = true, AudioStreamSettings? settings = null)
+    {
+        var effective = settings ?? new AudioStreamSettings(DefaultVolume: MasterVolume);
+        var stream = new OggAudioStream(oggStream, closeOnDispose, effective);
+        _streams.Add(stream);
+        return stream;
+    }
 
     public void Play(string id, float volume = 1f, float pitch = 0f, float pan = 0f)
     {
@@ -175,6 +210,8 @@ public sealed class AudioEngine : IDisposable
 
     public void Dispose()
     {
+        foreach (var stream in _streams) stream.Dispose();
+        _streams.Clear();
         foreach (var inst in _active3D) inst.Dispose();
         _active3D.Clear();
         foreach (var effect in _effects.Values) effect.Dispose();

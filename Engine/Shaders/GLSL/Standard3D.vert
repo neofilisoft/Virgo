@@ -39,7 +39,9 @@ void main()
 
     vec4 worldPos = uWorld * localPos;
     vWorldPos = worldPos.xyz;
-    vNormal = normalize(mat3(uWorld) * localNormal);
+    mat3 normalMat = transpose(inverse(mat3(uWorld)));
+    vec3 transformedNormal = normalMat * localNormal;
+    vNormal = length(transformedNormal) > 1e-6 ? normalize(transformedNormal) : vec3(0.0, 1.0, 0.0);
     vTexCoord = aTexCoord;
     vLightSpacePos = uLightViewProj * worldPos;
     gl_Position = uProjection * uView * worldPos;

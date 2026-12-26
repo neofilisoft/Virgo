@@ -112,7 +112,7 @@ public sealed class ResourceManager : IDisposable
 
         lock (_gate)
         {
-            if (_cache.TryGetValue(assetId, out var existing))
+            if (_cache.TryGetValue(assetId, out var existing) && existing.State == AssetLifecycleState.Ready)
             {
                 existing.RefCount++;
                 existing.LastUsedSequence = ++_accessSequence;
@@ -160,7 +160,7 @@ public sealed class ResourceManager : IDisposable
 
         lock (_gate)
         {
-            if (_cache.TryGetValue(assetId, out var existing))
+            if (_cache.TryGetValue(assetId, out var existing) && existing.State == AssetLifecycleState.Ready)
             {
                 existing.RefCount++;
                 existing.LastUsedSequence = ++_accessSequence;
@@ -169,17 +169,28 @@ public sealed class ResourceManager : IDisposable
         }
 
         object loaded;
-        if (_streaming is not null && typeof(T) == typeof(Texture2D))
-            loaded = await _streaming.LoadTextureAsync(assetId, cancellationToken).ConfigureAwait(false);
-        else if (_streaming is not null && typeof(T) == typeof(ImportedModel))
-            loaded = await _streaming.LoadModelAsync(assetId, cancellationToken).ConfigureAwait(false);
-        else
-            loaded = LoadDirect<T>(assetId);
+        try
+        {
+            if (_streaming is not null && typeof(T) == typeof(Texture2D))
+                loaded = await _streaming.LoadTextureAsync(assetId, cancellationToken).ConfigureAwait(false);
+            else if (_streaming is not null && typeof(T) == typeof(ImportedModel))
+                loaded = await _streaming.LoadModelAsync(assetId, cancellationToken).ConfigureAwait(false);
+            else
+                loaded = LoadDirect<T>(assetId);
+        }
+        catch
+        {
+            lock (_gate)
+            {
+                _cache[assetId] = new CacheEntry(assetId, new object(), 0, ++_accessSequence, AssetLifecycleState.Failed);
+            }
+            throw;
+        }
 
         long bytes = EstimateSize(loaded);
         lock (_gate)
         {
-            if (_cache.TryGetValue(assetId, out var raced))
+            if (_cache.TryGetValue(assetId, out var raced) && raced.State == AssetLifecycleState.Ready)
             {
                 if (loaded is IDisposable disp) disp.Dispose();
                 raced.RefCount++;
