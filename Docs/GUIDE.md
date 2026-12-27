@@ -1,131 +1,116 @@
-# คู่มือการใช้งาน Virgo Engine
+# Virgo Engine User Guide (v1.1.0)
 
-เอกสารนี้สรุปโครงสร้าง สถาปัตยกรรม และแนวทางการใช้งาน **Virgo Engine** สำหรับพัฒนาเกม 2D และ 3D โดยแยกตัวเอนจินออกจากซอร์สโค้ดเกมอย่างชัดเจน (Engine ไม่รู้จักเกม เกมเรียกใช้เอนจินผ่าน Runtime/Core API)
-
----
-
-## 1. สถาปัตยกรรมและโครงสร้างโฟลเดอร์
-
-Virgo แบ่งเลเยอร์หลักออกเป็น 4 ส่วน:
-
-- **Framework Layer** (`Engine/Source/Framework/`): ตัวเชื่อมระดับล่างกับ MonoGame DesktopGL, RHI (`RenderHardwareInterface.cs`), OpenGL P/Invoke (`GLMeshPipeline.cs`, `GLPostProcessTarget.cs`, `glslShaderProgram.cs`)
-- **Engine Core Layer** (`Engine/Source/Content/Core/` และ `Engine/Source/Content/AI/`): ระบบหลักของเอนจิน เช่น ECS, Graphics 2D/3D, Physics, Audio, Input, State, Jobs, Assets, Diagnostics, Versioning
-- **Runtime Layer** (`Runtime/`): `RuntimeHost.cs`, `Scene.cs`, `SceneDocument.cs`, `SceneSaveSerializer.cs`, `Scripting.cs`, `GridLevelLoader.cs`, `ProceduralMazeGenerator.cs`, `PerformanceMonitor.cs`
-- **Tools & Editor** (`Tools/`, `Editor/`):
-  - `Tools/Launcher/` - ตัวเปิดเกมที่รันร่วมกับระบบเฝ้าระวังแครช
-  - `Tools/CrashMonitor/` และ `Tools/CrashReporterUI/` - ระบบจับแครชแบบ Out-of-process (`CrashReporter.exe`)
-  - `Tools/ResourcePacker/` - เครื่องมือแพ็ก asset ลง `Data/Resource/resources.pak` พร้อมตรวจสอบ SHA-256
-  - `Tools/Version/` - ระบบ Version Control (Rust FFI เชื่อมกับ `VersionControlClient.cs`)
-  - `Editor/` - Scene Editor (`VirgoEditor.cs`, `ImGuiEditorShell.cs`, `ViewportCamera.cs`)
+This guide covers the architecture, project setup, tooling, and core APIs of **Virgo Engine** for building 2D, HD-2D, and 3D games. Virgo enforces strict engine/game separation: games depend on `Virgo.Engine`, while Virgo itself contains zero game-specific code.
 
 ---
 
-## 2. การรัน Editor และชุดทดสอบเอนจิน
+## 1. Architecture & Directory Layout
 
-### รัน Scene Editor
+- **Framework Layer** (`Engine/Source/Framework/`): Low-level MonoGame DesktopGL host, RHI (`RenderHardwareInterface.cs`), OpenGL bindings (`GLMeshPipeline.cs`, `GLPostProcessTarget.cs`, `glslShaderProgram.cs`), and `DynamicLibrary.cs`.
+- **Engine Core Layer** (`Engine/Source/Content/Core/` and `Engine/Source/Content/AI/`):
+  - **ECS**: `World.cs`, `Entity.cs`, `Components.cs`, `MovementSystem.cs`, `CombatSystems.cs`
+  - **Graphics**: `SpriteRenderer2D.cs`, `SceneRenderer3D.cs`, `Camera2D.cs`, `Camera3D.cs`, `TrueTypeFont.cs`, `PostProcessPipeline.cs`, `Particles.cs`
+  - **Assets & DLC**: `ResourceArchive.cs` (VGPK), `DLCPackageManager.cs`, `AssetLoader.cs`, `AssetRegistry.cs`, `AssetStreamingService.cs`, `AssetHotReloader.cs`
+  - **AI & Navigation**: `INavigationService.cs`, `NavigationService.cs` (backed by DotRecast Recast/Detour), `NavPolygon.cs`, `NavMesh.cs`, `AIAgentSystem.cs`, `BehaviorTree.cs`
+  - **Audio, Input, Physics, State**: `AudioEngine.cs`, `OggAudioStream.cs`, `InputManager.cs`, `JoltPhysicsWorld.cs`, `Raycaster.cs`, `StateMachine.cs`, `SaveSystem.cs`, `EngineConfigIni.cs`, `DataConfigLoader.cs`
+- **Runtime Layer** (`Runtime/`): `RuntimeHost.cs`, `Scene.cs`, `SceneDocument.cs`, `SceneSaveSerializer.cs`, `Scripting.cs`, `LuaScripting.cs`, `GridLevelLoader.cs`, `ProceduralMazeGenerator.cs`, `PerformanceMonitor.cs`
+- **Tools & Hub** (`Tools/`, `Hub/`, `Editor/`):
+  - `Tools/ProjectHome/` - Project & Editor version manager (scans `manifest.json` projects and `Hub/Editor/<version>/`)
+  - `Tools/Launcher/` - Native Win32 launcher (`VirgoLauncher.exe`, console hidden unless `--debug`/`--console`)
+  - `Tools/CrashMonitor/` & `Tools/CrashReporterUI/` - Out-of-process crash monitoring and dump reporting (`CrashReporter.exe`)
+  - `Tools/ResourcePacker/` - Packs game assets into VGPK `.pak` bundles with SHA-256 verification
+  - `Tools/Version/` - Rust FFI version control module (`VersionControl.rs`)
+  - `Editor/` - ImGui scene editor (`VirgoEditor.cs`, `ImGuiEditorShell.cs`, `ViewportCamera.cs`)
+
+---
+
+## 2. Running ProjectHome, Editor, and Verification
+
+### Launch ProjectHome
+```powershell
+dotnet run --project Virgo\Tools\ProjectHome\ProjectHome.csproj
+```
+`ProjectHome` discovers engine installs in `Virgo\Hub\Editor\` and scans game projects via `manifest.json`.
+
+### Launch Virgo Scene Editor
 ```powershell
 dotnet restore Virgo\Virgo.csproj
 dotnet run --project Virgo\Virgo.csproj
 ```
-คีย์ลัดพื้นฐานใน Editor:
-- `N` - เพิ่มออบเจกต์ใหม่ในซีน
-- ปุ่มลูกศร - เลื่อนตำแหน่งออบเจกต์ที่เลือก
-- `PageUp` / `PageDown` - ปรับความลึก (depth)
-- `Tab` - สลับโหมด 2D / 3D
-- `Delete` - ลบออบเจกต์ที่เลือก
-- `Ctrl+S` / `Ctrl+O` - บันทึกและโหลด `scene.json`
+Editor shortcuts:
+- `N` - Add entity
+- Arrow keys - Move selected entity
+- `PageUp` / `PageDown` - Adjust depth
+- `Tab` - Toggle 2D / 3D mode
+- `Delete` - Remove selected entity
+- `Ctrl+S` / `Ctrl+O` - Save and load `scene.json`
 
-### รัน Rendering Test (GLSL 3D Pipeline)
+### Run Rendering & Engine Verification
 ```powershell
 dotnet build Virgo\Tests\Rendering\glsl3DPipeline\glsl3DPipeline.csproj
 dotnet run --project Virgo\Tests\Rendering\glsl3DPipeline\glsl3DPipeline.csproj --no-build -- --auto-close
-```
-
-### ตรวจสอบความถูกต้องของเอนจินทั้งหมด
-```powershell
 powershell -ExecutionPolicy Bypass -File Virgo\Tools\verify-virgo.ps1
 python Virgo\Tools\Python\verify_virgo.py --build
 ```
 
 ---
 
-## 3. การตั้งค่าโปรเจกต์เกม (แยกจากโฟลเดอร์ Virgo)
+## 3. Game Project Setup (`manifest.json`)
 
-โปรเจกต์เกม (เช่น `Project\`) ควรอ้างอิง `Virgo.Engine.csproj` และ `Virgo.csproj` โดยไม่นำไฟล์เกมไปวางในซอร์สของ `Virgo`
+Each game lives in its own folder (e.g. `Project\`) and references `Virgo.Engine.csproj`.
 
-### ไฟล์ `manifest.json`
-ใช้กำหนดเมทาดาต้าของเกมและการแพ็กทรัพยากร เช่น:
-- `name`, `codename`, `executableName`, `version`
-- `buildProject`: ชื่อไฟล์ `.csproj` (เช่น `manifest.csproj`)
-- `assetsDirectory`: โฟลเดอร์ asset ต้นทาง
-- `font`: ฟอนต์หลัก (เช่น `NotoSansJP-VF.ttf`)
-- `saveExtension`: นามสกุลไฟล์เซฟ (เช่น `.sav`)
-- `enablePhysics3D`: เปิด/ปิดการพ่วงไลบรารีฟิสิกส์ 3D (`Jolt`) เพื่อลดขนาดสำหรับเกม 2D
-- `encryptResources`: เปิด/ปิดการแพ็กทรัพยากรเข้า `resources.pak`
+### `manifest.json` Fields
+- `name`, `codename`, `executableName`, `version`, `engineVersion`
+- `buildProject`: `.csproj` file name
+- `assetsDirectory`: source assets directory
+- `font`: default `.ttf` font in `Data\Fonts\`
+- `saveExtension`: save slot extension (default `.sav`)
+- `enablePhysics3D`: `false` by default (only bundles `VirgoJolt.dll` for 3D games)
+- `enableLuaScripting`: `false` by default (opt-in Lua 5.5 sandboxed bridge)
+- `encryptResources`: packs assets into `Data\Resource\resources.pak`
 
-### โครงสร้างเอาต์พุตหลัง Build (`bin\Debug\net8.0\`)
-- ตัว Launcher หลัก + `CrashReporter.exe` + `config.ini`
-- `Data\Managed\` - ไบนารีเกมหลักและไลบรารีที่เกี่ยวข้อง
-- `Data\Resource\` - ไฟล์ทรัพยากรที่แพ็กแล้ว (`resources.pak`)
-- `Data\Save\` - โฟลเดอร์เก็บไฟล์เซฟ
-- `Data\Logs\` - เก็บ Crash Dump (`.dmp`) และ Report Bundle (`.zip`)
-
----
-
-## 4. คู่มือใช้งานระบบหลัก (API Overview)
-
-> **Top-level Facade (`using VirgoEngine;`)**: สำหรับสคริปต์เกมที่ต้องการเรียกใช้ API ชั้นบนสุดแบบกระชับคล้าย `UnityEngine` สามารถใช้ `using VirgoEngine;` เพื่อเข้าถึง `Application`, `Time`, `Debug`, `Mathf`, `ECS`, `Graphics`, `Audio`, `Input`, `Physics`, `Resources`, `Saves` และ `Diagnostics` ได้โดยตรง (หรือใช้ namespace ย่อย `Virgo.Core.*` ตามหมวดหมู่)
-
-### 4.1 ECS (`Virgo.Core.ECS`)
-- **World & Entity**: ใช้ `World` สร้างและจัดการ `Entity` (ใช้ `Entity.None` แทนค่าว่าง, `World.CreateEntity()`, `World.Set<T>(entity, component)`, `World.TryGet<T>(entity, out var comp)`)
-- **คำเตือนการใช้งาน struct**: `World.TryGet` คืนสำเนาของ struct ดังนั้นหลังแก้ไขค่าต้องเรียก `world.Set(entity, comp)` กลับทุกครั้ง
-- **ForEach**: วนลูปคอมโพเนนต์แบบ data-oriented ด้วย `world.ForEach<T1, T2>(...)`
-
-### 4.2 กราฟิก 2D, ฟอนต์ และ 3D (`Virgo.Core.Graphics`)
-- **2D Rendering (`SpriteRenderer2D`)**:
-  ```csharp
-  _spriteRenderer.Begin(camera: _camera2D);
-  _spriteRenderer.DrawSprite(texture, position);
-  _spriteRenderer.DrawText(_uiFont, "Hello Virgo", new Vector2(20, 20), Color.White);
-  _spriteRenderer.End();
-  ```
-- **ฟอนต์ TrueType (`TrueTypeFont`)**:
-  โหลดไฟล์ `.ttf` / `.otf` ที่รันไทม์ด้วย `TrueTypeFont.LoadFromFile(GraphicsDevice, fontPath, pixelHeight: 22)` (ใช้ Premultiplied Alpha ร่วมกับ `BlendState.AlphaBlend`)
-- **3D Rendering (`SceneRenderer3D`, `Camera3D`, `PostProcessPipeline`)**:
-  รองรับ GLSL 450 core (`Engine/Shaders/GLSL/`), Shadow Map, Directional Lights (`DirectionalLightCollection`), Particle (`Particles.cs`) และ Post-Processing (`PostProcessPipeline.cs`)
-
-### 4.3 อินพุตและการจัดการหน้าต่าง (`Virgo.Core.Input`)
-- ใช้ `InputManager` และ `InputMapping` สำหรับผูกปุ่มและ Action
-- ตรวจสอบสถานะโฟกัสหน้าต่างเกม (`IsActive` และขอบเขตเมาส์) ก่อนประมวลผลการโจมตีหรือคลิก เพื่อป้องกันปัญหาคลิกนอกหน้าต่างแล้วตัวละครทำงาน
-
-### 4.4 ระบบเสียง (`Virgo.Core.Audio`)
-- `AudioEngine`: เล่นเสียง SFX และ BGM พร้อมรองรับตำแหน่งเสียงแบบ 3D (Stereo / Surround)
-- `OggAudioStream`: สตรีมไฟล์ `.ogg` ผ่าน `NVorbis`
-
-### 4.5 ฟิสิกส์และ Raycast (`Virgo.Core.Physics`)
-- **2D Collision**: `Collision.cs` สำหรับตรวจชน AABB/Circle ในเกม 2D
-- **3D Physics**: `JoltPhysicsWorld.cs` เชื่อมกับ `ThirdParty\jolt` (เปิดใช้เมื่อ `enablePhysics3D: true`)
-- **Raycaster**: `Raycaster.cs` รองรับ `ScreenPointToRay` สำหรับ Perspective และ Orthographic
-
-### 4.6 State Machine, Config และ Save (`Virgo.Core.State`, `Virgo.Core.Config`)
-- **StateMachine**: จัดการ Flow ของเกมและตัวละคร พร้อมล็อก Transition ที่ชัดเจน
-- **EngineConfigIni**: อ่านและเขียน `config.ini` (ความละเอียดหน้าจอ, ระดับเสียง, ตั้งค่ากราฟิก)
-- **SaveStorage (`SaveSystem.cs`)**: แปลงข้อมูลสถานะเป็น JSON พร้อมตรวจสอบ Checksum (เปิด `IncludeFields = true` สำหรับ `Vector2`/`Vector3`)
-
-### 4.7 Assets, Hot Reload และ Jobs (`Virgo.Core.Assets`, `Virgo.Core.Jobs`)
-- **ResourceManager / ResourceArchive**: โหลด asset จากไฟล์ปกติหรือจาก `resources.pak`
-- **AssetHotReloader**: เฝ้าดูการเปลี่ยนแปลงไฟล์ (เช่น JSON, Texture) ระหว่างพัฒนา
-- **JobSystem**: รันงานแบบขนานเบื้องหลัง
-
-### 4.8 Crash Reporter (`Virgo.Core.Diagnostics`)
-ติดตั้งที่จุดเริ่มต้นโปรแกรมเกมด้วย `CrashReporterClient.Install(new CrashConfig(...))` เพื่อส่งสัญญาณให้ `CrashMonitor` สร้าง Dump และเปิด `CrashReporterUI` เมื่อเกิด Unhandled Exception โดยแยกโปรเซสออกจากตัวเกม
+### Export Binary Layout
+```powershell
+powershell -ExecutionPolicy Bypass -File Virgo\Tools\export-game.ps1 -Manifest Project\manifest.json -Platform Windows
+```
+Output layout:
+- `<ExecutableName>.exe` + `CrashReporter.exe` + `config.ini`
+- `Data\Managed\` - Managed runtime binaries and native dependencies
+- `Data\Resource\` - Packed VGPK resource archive (`resources.pak`)
+- `Data\Save\` - Portable save slots (`Save0.sav`, etc.)
+- `Data\Logs\` - Minidumps (`.dmp`) and crash report `.zip` bundles
+- `Engine\Shaders\GLSL\` - Engine GLSL 450 shaders
 
 ---
 
-## 5. การทดสอบเกมแบบรวดเร็ว (Code-First Preview)
+## 4. Core API Overview
 
-เกมที่พัฒนาบน Virgo สามารถรองรับ flag สำหรับทดสอบฉากหรือตรวจสอบความพร้อมได้ทันทีโดยไม่ต้องเล่นผ่านเมนูหลัก:
-- `--smoke-test` - รันชุดตรวจสอบระบบพื้นฐานแล้วจบการทำงานอัตโนมัติ
-- `--preview` (หรือ `--editor`) - เข้าสู่โหมดทดสอบฉากทันที
-- `--zone <ZoneName>` - ระบุโซนเริ่มต้นเมื่อใช้ร่วมกับ `--preview` (เช่น `--preview --zone DungeonCrypt`)
-- `--trigger-managed-crash` - จำลองการแครชเพื่อทดสอบการทำงานของ `CrashMonitor` และ `CrashReporterUI`
+### Top-Level Facade (`using VirgoEngine;`)
+For concise game scripts similar to `UnityEngine`, import `using VirgoEngine;` to access `Application`, `Time`, `Debug`, `Mathf`, `ECS`, `Graphics`, `Audio`, `Input`, `Physics`, `Resources`, `Saves`, `Diagnostics`, and `Navigation`.
+
+### ECS (`Virgo.Core.ECS`)
+- Create and manage entities via `World` (`Entity.None` for null entity, `world.Create()`, `world.Set<T>`, `world.TryGet<T>`, `world.GetRef<T>`).
+- `World.TryGet<T>` returns a struct copy; write modified structs back with `world.Set(entity, comp)` or use `world.GetRef<T>`.
+- `World.ForEach` safely snapshots entity IDs so destroying entities during iteration never skips swap-moved entities.
+
+### 2D, Fonts, and 3D Graphics (`Virgo.Core.Graphics`)
+- `SpriteRenderer2D`: Immediate sprite & primitive batcher (`Begin`, `DrawSprite`, `DrawText`, `End`).
+- `TrueTypeFont`: Runtime `.ttf` atlas rasterizer using premultiplied alpha (`BlendState.AlphaBlend`) with ASCII + Thai (`0x0E01..0x0E5B`) glyph support.
+- `SpriteAnimationLibrary`: Loads JSON animation manifests or binary `DTAS` `.asset` clips (`LoadFromAssetDirectory`, `LoadFromArchiveAssets`).
+- `SceneRenderer3D`: GLSL 450 core 3D renderer with shadow mapping, directional lights, albedo textures, and `PostProcessPipeline`.
+
+### Navigation (`Virgo.AI.Navigation`)
+- `INavigationService` / `NavigationService` (powered by **DotRecast** Recast + Detour) builds 3D NavMeshes from triangle geometry (`BuildFromMesh`) or grids (`BuildFromGrid`) and performs `TryFindPath`, `SampleClosestPoint`, and `Raycast`.
+- Integrated into `RuntimeHost.Navigation` and `AIAgentSystem`.
+
+### DLC `.pak` Mounting (`Virgo.Core.Assets.DLCPackageManager`)
+- Mounts base `.pak` and layered DLC `.pak` / `.vgpk` archives (`MountBaseArchive`, `MountDlcPak`, `MountDirectory`).
+- Reads `dlc_manifest.json` inside each `.pak`, validates `MinEngineVersion`, `RequiredEntries`, `ContentSha256`, and per-entry SHA-256 hashes, and resolves overrides by descending `Priority`.
+
+### Gameplay Scripting (`Virgo.Runtime`)
+- **Primary**: C# `IVirgoScript` / `ScriptSystem` with `ScriptSandboxPolicy` capability checks and callback budgets.
+- **Optional Lua 5.5** (`LuaScriptHost`, default OFF): Exposes only `Virgo.Entity`, `Virgo.World`, and `Virgo.Gameplay`, enforces instruction budgets, runs on the main simulation thread, and mutates ECS state strictly through `ScriptCommandBuffer` (`RuntimeHost.ScriptCommands`).
+- **Data Config**: `DataConfigLoader` parses both JSON and TOML files for items, stats, balance, and localization.
+
+### Android Porting (`Engine/Source/Platforms/Android`)
+- Written in **Java 25** with Gradle (`core` + `app` modules): `VirgoPakArchive.java` verifies VGPK `.pak` / DLC archives, and `VirgoAndroidBridge.java` loads native libraries (`SDL2`, `openal`, optional `VirgoJolt`) before launching the runtime.
