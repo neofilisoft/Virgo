@@ -1,6 +1,6 @@
 # Virgo Engine User Guide (v1.1.0)
 
-This guide covers the architecture, project setup, tooling, and core APIs of **Virgo Engine** for building 2D, HD-2D, and 3D games. Virgo enforces strict engine/game separation: games depend on `Virgo.Engine`, while Virgo itself contains zero game-specific code.
+This guide covers the architecture, project setup, tooling, and core APIs of **Virgo Engine** for building 2D and 3D games. Virgo enforces strict engine/game separation: games depend on `Virgo.Engine`, while Virgo itself contains zero game-specific code.
 
 ---
 
