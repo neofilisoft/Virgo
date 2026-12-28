@@ -2,9 +2,9 @@
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 smooth_outline_normal;
 layout(location=2) in vec2 tex_coord;
-layout(set=0,binding=0,std140) uniform OutlineCamera { mat4 view_projection; mat4 model; vec4 viewport_and_width; } camera;
-layout(set=1,binding=0,std140) uniform OutlineMaterial { vec4 color; float width; float depth_offset; } material;
-layout(set=1,binding=1) uniform sampler2D outline_width_map;
+layout(std140, binding=0) uniform OutlineCamera { mat4 view_projection; mat4 model; vec4 viewport_and_width; } camera;
+layout(std140, binding=1) uniform OutlineMaterial { vec4 color; float width; float depth_offset; } material;
+layout(binding=2) uniform sampler2D outline_width_map;
 void main() {
     vec4 clip=camera.view_projection*camera.model*vec4(position,1.0);
     vec3 n=normalize(mat3(camera.model)*smooth_outline_normal);

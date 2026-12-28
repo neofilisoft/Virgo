@@ -14,6 +14,20 @@ try {
     $projectText = ($projectFiles | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
     if ($projectText -match '[A-Z]:\\Users\\') { throw 'Project source contains an absolute user path.' }
 
+    $shaderScripts = Get-ChildItem (Join-Path $root 'Engine\Shaders') -File -Recurse -Include '*.ps1'
+    foreach ($script in $shaderScripts) {
+        if ((Get-Content -LiteralPath $script.FullName -Raw) -match '[A-Z]:\\Users\\') { throw "Shader tooling contains an absolute user path: $($script.Name)" }
+    }
+
+    & pwsh -NoProfile -File (Join-Path $root 'Tools\validate-shaders.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Shader validation failed.' }
+
+    & pwsh -NoProfile -File (Join-Path $root 'Tools\compile-shaders.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Shader compilation failed.' }
+
+    dotnet run --project (Join-Path $root 'Tests\Shaders\ShaderBytecodeCheck\ShaderBytecodeCheck.csproj') -c Release -- (Join-Path $root 'Engine\Shaders\Compiled')
+    if ($LASTEXITCODE -ne 0) { throw 'Shader bytecode check failed.' }
+
     Write-Host 'Virgo verification passed.'
 }
 finally { Pop-Location }

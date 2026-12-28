@@ -10,6 +10,7 @@ public sealed class ShaderLibrary : IDisposable
 {
     private readonly string _rootDirectory;
     private readonly Dictionary<string, ShaderSource> _sources = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ShaderContainer> _containers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, glslShaderProgram> _programs = new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
 
@@ -22,6 +23,45 @@ public sealed class ShaderLibrary : IDisposable
             : Path.GetFullPath(rootDirectory);
     }
 
+    /// <summary>Loads a <c>.vgsh</c> container, preferring project relative copies over engine copies.</summary>
+    public ShaderContainer LoadContainer(string name)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (_containers.TryGetValue(name, out var cached)) return cached;
+
+        foreach (var relative in new[]
+                 {
+                     Path.Combine("Engine", "Shaders", $"{name}{ShaderContainer.Extension}"),
+                     Path.Combine("Shaders", $"{name}{ShaderContainer.Extension}"),
+                     $"{name}{ShaderContainer.Extension}"
+                 })
+        {
+            var candidate = Path.Combine(_rootDirectory, relative);
+            if (!File.Exists(candidate)) continue;
+            var container = ShaderContainer.Load(candidate);
+            _containers[name] = container;
+            return container;
+        }
+
+        throw new FileNotFoundException($"Shader container '{name}{ShaderContainer.Extension}' was not found under '{_rootDirectory}'.");
+    }
+
+    public bool TryLoadContainer(string name, out ShaderContainer container)
+    {
+        ThrowIfDisposed();
+        try
+        {
+            container = LoadContainer(name);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            container = null!;
+            return false;
+        }
+    }
+
     public ShaderSource LoadSource(string name, string? vertexRelativePath = null, string? fragmentRelativePath = null)
     {
         ThrowIfDisposed();
@@ -29,6 +69,22 @@ public sealed class ShaderLibrary : IDisposable
 
         if (_sources.TryGetValue(name, out var cached))
             return cached;
+
+        // A .vgsh container wins when present; the split file layout stays as a fallback for projects mid-migration.
+        if (vertexRelativePath is null && fragmentRelativePath is null && TryLoadContainer(name, out var container))
+        {
+            var containerSource = new ShaderSource(
+                name,
+                container.RequireStage(ShaderStageKind.Vertex, ShaderTargetLanguage.Glsl),
+                container.RequireStage(ShaderStageKind.Fragment, ShaderTargetLanguage.Glsl));
+
+            var containerValidation = ValidatePair(containerSource.Vertex, containerSource.Fragment);
+            if (!containerValidation.IsValid)
+                throw new InvalidDataException($"Shader '{name}' failed validation: {string.Join("; ", containerValidation.Errors)}");
+
+            _sources[name] = containerSource;
+            return containerSource;
+        }
 
         var vertPath = vertexRelativePath ?? Path.Combine("Engine", "Shaders", "GLSL", $"{name}.vert");
         var fragPath = fragmentRelativePath ?? Path.Combine("Engine", "Shaders", "GLSL", $"{name}.frag");

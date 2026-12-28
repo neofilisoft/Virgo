@@ -1,13 +1,13 @@
-#version 330 core
+#version 450 core
 
-in vec2 vTexCoord;
-in vec4 vColor;
+layout(location = 0) in vec2 vTexCoord;
+layout(location = 1) in vec4 vColor;
 
-uniform sampler2D uTexture;
-uniform vec4 uFlashColor;
-uniform float uFlashAmount;
+layout(binding = 0) uniform sampler2D uTexture;
+layout(location = 0) uniform vec4 uFlashColor;
+layout(location = 1) uniform float uFlashAmount;
 
-out vec4 FragColor;
+layout(location = 0) out vec4 FragColor;
 
 void main()
 {

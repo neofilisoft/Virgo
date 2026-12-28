@@ -3,7 +3,7 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 tex_coord;
 layout(location=3) in vec4 tangent;
-layout(set=0,binding=0,std140) uniform CameraData {
+layout(std140,binding=0) uniform CameraData {
     mat4 view_projection;
     mat4 model;
     mat4 normal_matrix;

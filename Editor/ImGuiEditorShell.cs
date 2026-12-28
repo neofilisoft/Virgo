@@ -185,12 +185,13 @@ internal sealed class ImGuiEditorShell : IDisposable
         var draw = ImGui.GetWindowDrawList();
         draw.AddRectFilled(origin, origin + size, 0xFF171A20);
         var step = 32f;
-        for (var x = origin.X % step; x < size.X; x += step) draw.AddLine(new Vector2(origin.X + x, origin.Y), new Vector2(origin.X + x, origin.Y + size.Y), 0xFF292D35);
-        for (var y = origin.Y % step; y < size.Y; y += step) draw.AddLine(new Vector2(origin.X, origin.Y + y), new Vector2(origin.X + size.X, origin.Y + y), 0xFF292D35);
-        foreach (var item in scene.Objects)
+        for (var x = 0f; x < size.X; x += step) draw.AddLine(new Vector2(origin.X + x, origin.Y), new Vector2(origin.X + x, origin.Y + size.Y), 0xFF292D35);
+        for (var y = 0f; y < size.Y; y += step) draw.AddLine(new Vector2(origin.X, origin.Y + y), new Vector2(origin.X + size.X, origin.Y + y), 0xFF292D35);
+        for (var i = 0; i < scene.Objects.Count; i++)
         {
+            var item = scene.Objects[i];
             var p = origin + new Vector2(item.X * step + 12, item.Y * step + 12);
-            draw.AddRectFilled(p, p + new Vector2(22, 22), 0xFF55A9E8, 3f);
+            draw.AddRectFilled(p, p + new Vector2(22, 22), i == selected ? 0xFF66B8FF : 0xFF55A9E8, 3f);
             draw.AddText(p + new Vector2(0, 24), 0xFFFFFFFF, item.Name);
         }
         ImGui.Dummy(size);

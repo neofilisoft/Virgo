@@ -19,9 +19,20 @@ $ridMap = @{
 }
 $rid = $ridMap[$Platform]
 
+# Platform specific executable naming. Linux ships a bare .x86_64 binary like Godot, macOS ships a bare binary, Windows keeps .exe.
+$exeSuffix = switch ($Platform) {
+    "Windows" { ".exe" }
+    "Linux"   { ".x86_64" }
+    "MacOS"   { "" }
+    default   { ".exe" }
+}
+$isLinux = $Platform -eq "Linux"
+$pathSep = [System.IO.Path]::DirectorySeparatorChar
+
 $exeName = ""
 $assetsRel = "assets"
 $enablePhysics3D = $false
+$enableLuaScripting = $false
 $encryptResources = $true
 
 if (-not [string]::IsNullOrWhiteSpace($Manifest)) {
@@ -33,6 +44,7 @@ if (-not [string]::IsNullOrWhiteSpace($Manifest)) {
     $exeName = if ($manifestObj.executableName) { $manifestObj.executableName } else { [System.IO.Path]::GetFileNameWithoutExtension($projectPath) }
     if ($manifestObj.assetsDirectory) { $assetsRel = $manifestObj.assetsDirectory }
     if ($null -ne $manifestObj.enablePhysics3D) { $enablePhysics3D = [bool]$manifestObj.enablePhysics3D }
+    if ($null -ne $manifestObj.enableLuaScripting) { $enableLuaScripting = [bool]$manifestObj.enableLuaScripting }
     if ($null -ne $manifestObj.encryptResources) { $encryptResources = [bool]$manifestObj.encryptResources }
 }
 elseif (-not [string]::IsNullOrWhiteSpace($Project)) {
@@ -62,16 +74,18 @@ New-Item -ItemType Directory -Path $Output, $managedDir, $resourceDir, $saveDir,
 
 $scFlag = if ($SelfContained.IsPresent) { "true" } else { "false" }
 $physFlag = if ($enablePhysics3D) { "true" } else { "false" }
+$luaFlag = if ($enableLuaScripting) { "true" } else { "false" }
 $r2rFlag = if ($ReadyToRun.IsPresent) { "true" } else { "false" }
 $aotFlag = if ($NativeAot.IsPresent) { "true" } else { "false" }
 
-Write-Host "Publishing $exeName for $Platform ($rid) into Data/Managed/ (ReadyToRun=$r2rFlag, NativeAot=$aotFlag) ..."
+Write-Host "Publishing $exeName for $Platform ($rid) into Data/Managed/ (ReadyToRun=$r2rFlag, NativeAot=$aotFlag, Lua=$luaFlag) ..."
 $publishArgs = @(
     $projectPath,
     "-c", $Configuration,
     "-r", $rid,
     "--self-contained", $scFlag,
     "-p:VirgoEnablePhysics3D=$physFlag",
+    "-p:VirgoEnableLua=$luaFlag",
     "-p:PublishReadyToRun=$r2rFlag",
     "-o", $managedDir
 )

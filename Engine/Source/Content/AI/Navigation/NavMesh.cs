@@ -2,19 +2,6 @@ using Microsoft.Xna.Framework;
 
 namespace Virgo.AI.Navigation;
 
-public sealed record NavPolygon(int Id, Vector3 A, Vector3 B, Vector3 C, int[] Neighbours, float TraversalCost = 1f)
-{
-    public Vector3 Center => (A + B + C) / 3f;
-    public bool Contains(Vector3 point)
-    {
-        var v0 = new Vector2(C.X - A.X, C.Z - A.Z); var v1 = new Vector2(B.X - A.X, B.Z - A.Z); var v2 = new Vector2(point.X - A.X, point.Z - A.Z);
-        var dot00 = Vector2.Dot(v0, v0); var dot01 = Vector2.Dot(v0, v1); var dot02 = Vector2.Dot(v0, v2); var dot11 = Vector2.Dot(v1, v1); var dot12 = Vector2.Dot(v1, v2);
-        var d = dot00 * dot11 - dot01 * dot01; if (MathF.Abs(d) < 1e-7f) return false;
-        var u = (dot11 * dot02 - dot01 * dot12) / d; var v = (dot00 * dot12 - dot01 * dot02) / d;
-        return u >= 0 && v >= 0 && u + v <= 1;
-    }
-}
-
 /// <summary>Runtime navigation mesh over convex triangles, with adjacency and A* corridor search.</summary>
 public sealed class NavMesh
 {
@@ -29,11 +16,19 @@ public sealed class NavMesh
         }
     }
     private readonly HashSet<int> _blocked = [];
+    public IReadOnlyCollection<NavPolygon> Polygons => _polygons.Values;
     public bool SetBlocked(int polygonId, bool blocked)
     {
         if (!_polygons.ContainsKey(polygonId)) return false;
         if (blocked) _blocked.Add(polygonId); else _blocked.Remove(polygonId);
         return true;
+    }
+    public bool IsBlocked(int polygonId) => _blocked.Contains(polygonId);
+    public bool TryGetPolygon(int polygonId, out NavPolygon polygon)
+    {
+        if (_polygons.TryGetValue(polygonId, out var found)) { polygon = found; return true; }
+        polygon = null!;
+        return false;
     }
     public NavPolygon? FindPolygon(Vector3 point) => _polygons.Values.FirstOrDefault(p => p.Contains(point));
     public IReadOnlyList<Vector3> FindPath(Vector3 start, Vector3 goal)

@@ -8,6 +8,10 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Virgo</RootNamespace>
+    <VirgoEnableLua Condition="'$(VirgoEnableLua)' == ''">false</VirgoEnableLua>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(VirgoEnableLua)' == 'true'">
+    <DefineConstants>$(DefineConstants);VIRGO_LUA_ENABLED</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <DebugType>none</DebugType>
@@ -17,6 +21,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="Framework\Virgo.Framework.csproj" />
+    <ProjectReference Include="..\..\ThirdParty\DotRecast\src\DotRecast.Core\DotRecast.Core.csproj" />
+    <ProjectReference Include="..\..\ThirdParty\DotRecast\src\DotRecast.Detour\DotRecast.Detour.csproj" />
+    <ProjectReference Include="..\..\ThirdParty\DotRecast\src\DotRecast.Recast\DotRecast.Recast.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Framework\**\*.cs" />
@@ -28,5 +35,6 @@
     <Content Include="..\Shaders\GLSL\*.vert" Link="Engine\Shaders\GLSL\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\Shaders\GLSL\*.frag" Link="Engine\Shaders\GLSL\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="External\JoltBridge\bin\VirgoJolt.dll" Condition="'$(VirgoEnablePhysics3D)' == 'true' and Exists('External\JoltBridge\bin\VirgoJolt.dll')" Link="VirgoJolt.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="External\Scripting\bin\VirgoLua.dll" Condition="'$(VirgoEnableLua)' == 'true' and Exists('External\Scripting\bin\VirgoLua.dll')" Link="VirgoLua.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

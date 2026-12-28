@@ -1,6 +1,6 @@
 #version 450
 layout(location = 0) in vec2 uv;
-layout(set = 0, binding = 0, std140) uniform SkySettings {
+layout(std140, binding = 0) uniform SkySettings {
     vec4 top_color;
     vec4 bottom_color;
     vec4 gradient_settings;

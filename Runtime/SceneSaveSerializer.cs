@@ -36,7 +36,7 @@ public static class SceneSaveSerializer
         ArgumentNullException.ThrowIfNull(world);
         var snapshot = new SceneSaveSnapshot { SceneName = sceneName };
 
-        world.ForEach<Transform3D, Transform3D>((Entity entity, ref Transform3D transform, ref Transform3D _) =>
+        world.ForEach<Transform3D>((Entity entity, ref Transform3D transform) =>
         {
             var entry = new SceneEntitySnapshot
             {

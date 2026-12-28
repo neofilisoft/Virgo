@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Virgo.AI.Navigation;
 using Virgo.Core;
 using Virgo.Core.Assets;
 using Virgo.Core.Audio;
@@ -9,6 +10,7 @@ using Virgo.Core.Graphics;
 using Virgo.Core.Input;
 using Virgo.Core.Physics;
 using Virgo.Core.State;
+using Path = System.IO.Path;
 
 namespace VirgoEngine;
 
@@ -130,7 +132,7 @@ public static class Resources
         ResourceManagerSettings? settings = null,
         string? archivePath = null) => new(loader, registry, streaming, settings, archivePath);
     public static ResourceArchive OpenArchive(string pakPath) => ResourceArchive.Open(pakPath);
-    public static DlcMountManager CreateDlcManager() => new();
+    public static DLCPackageManager CreateDLCManager() => new();
 }
 
 /// <summary>Factory helpers for portable save management.</summary>
@@ -144,4 +146,10 @@ public static class Saves
 public static class Diagnostics
 {
     public static void InstallCrashReporter(CrashConfig config) => CrashReporterClient.Install(config);
+}
+
+/// <summary>Navigation and pathfinding service factory backed by DotRecast.</summary>
+public static class Navigation
+{
+    public static INavigationService CreateService() => new NavigationService();
 }

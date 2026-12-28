@@ -497,6 +497,16 @@ public sealed class SceneRenderer3D : IDisposable
                 stdShader.SetVector3("uEmissiveColor", item.Material.EmissiveColor);
                 stdShader.SetFloat("uMetallic", item.Material.Metallic);
                 stdShader.SetFloat("uRoughness", item.Material.Roughness);
+                if (item.Material.AlbedoTexture is not null)
+                {
+                    pipeline.BindAlbedoTexture(item.Material.AlbedoTexture, 0);
+                    stdShader.SetInt("uAlbedoTex", 0);
+                    stdShader.SetInt("uHasTexture", 1);
+                }
+                else
+                {
+                    stdShader.SetInt("uHasTexture", 0);
+                }
             }
             else
             {
@@ -504,8 +514,8 @@ public sealed class SceneRenderer3D : IDisposable
                 stdShader.SetVector3("uEmissiveColor", Vector3.Zero);
                 stdShader.SetFloat("uMetallic", 0f);
                 stdShader.SetFloat("uRoughness", 0.8f);
+                stdShader.SetInt("uHasTexture", 0);
             }
-            stdShader.SetInt("uHasTexture", 0);
 
             if (item.BoneMatrices is { Length: > 0 } bones)
             {
