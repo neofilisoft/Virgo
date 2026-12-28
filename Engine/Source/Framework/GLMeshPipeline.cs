@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Virgo.Framework;
 
@@ -30,6 +32,7 @@ public sealed unsafe class GLMeshPipeline : IDisposable
 
     private readonly GLMeshFunctions _gl;
     private readonly List<GpuMesh> _meshes = [];
+    private readonly Dictionary<Texture2D, uint> _textures = [];
     private uint _shadowFbo;
     private uint _shadowDepthTex;
     private int _shadowSize;
@@ -130,6 +133,39 @@ public sealed unsafe class GLMeshPipeline : IDisposable
         _gl.BindTexture(GLTexture2D, _shadowDepthTex);
     }
 
+    public void BindAlbedoTexture(Texture2D texture, int textureUnit = 0)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(texture);
+
+        if (!_textures.TryGetValue(texture, out uint glTex))
+        {
+            var pixels = new Color[texture.Width * texture.Height];
+            texture.GetData(pixels);
+            var rgba = new byte[pixels.Length * 4];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                rgba[i * 4 + 0] = pixels[i].R;
+                rgba[i * 4 + 1] = pixels[i].G;
+                rgba[i * 4 + 2] = pixels[i].B;
+                rgba[i * 4 + 3] = pixels[i].A;
+            }
+
+            _gl.GenTextures(1, &glTex);
+            _gl.BindTexture(GLTexture2D, glTex);
+            fixed (byte* p = rgba)
+                _gl.TexImage2D(GLTexture2D, 0, 0x8058 /* GL_RGBA8 */, texture.Width, texture.Height, 0, 0x1908 /* GL_RGBA */, 0x1401 /* GL_UNSIGNED_BYTE */, p);
+            _gl.TexParameteri(GLTexture2D, GLTextureMinFilter, GLLinear);
+            _gl.TexParameteri(GLTexture2D, GLTextureMagFilter, GLLinear);
+            _gl.TexParameteri(GLTexture2D, GLTextureWrapS, GLClampToEdge);
+            _gl.TexParameteri(GLTexture2D, GLTextureWrapT, GLClampToEdge);
+            _textures[texture] = glTex;
+        }
+
+        _gl.ActiveTexture(GLTexture0 + (uint)textureUnit);
+        _gl.BindTexture(GLTexture2D, glTex);
+    }
+
     public void DrawMesh(GpuMesh mesh)
     {
         ThrowIfDisposed();
@@ -186,6 +222,12 @@ public sealed unsafe class GLMeshPipeline : IDisposable
             _gl.DeleteBuffers(1, &ebo);
         }
         _meshes.Clear();
+        foreach (var glTex in _textures.Values)
+        {
+            uint t = glTex;
+            _gl.DeleteTextures(1, &t);
+        }
+        _textures.Clear();
         if (_shadowDepthTex != 0)
         {
             uint t = _shadowDepthTex;

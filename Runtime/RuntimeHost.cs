@@ -1,4 +1,6 @@
 using Microsoft.Xna.Framework;
+using Virgo.AI.Navigation;
+using Virgo.Core.Assets;
 using Virgo.Core.ECS;
 using Virgo.Runtime.Performance;
 using System.Diagnostics;
@@ -14,7 +16,7 @@ public interface IVirgoSystem
 public readonly record struct FrameTime(float DeltaSeconds, double TotalSeconds, long Frame);
 
 /// <summary>Fixed-rate simulation with bounded catch-up, used by both editor play mode and game runtime.</summary>
-public sealed class RuntimeHost
+public sealed class RuntimeHost : IDisposable
 {
     private readonly List<IVirgoSystem> _systems = [];
     private readonly List<IVirgoSystem> _pendingSystems = [];
@@ -22,6 +24,7 @@ public sealed class RuntimeHost
     private double _total;
     private long _frame;
     private bool _isUpdating;
+    private bool _disposed;
     private VirgoScene? _pendingScene;
     private float _fixedDeltaSeconds = 1f / 60f;
     private int _maximumCatchUpSteps = 5;
@@ -31,6 +34,9 @@ public sealed class RuntimeHost
     public long SceneRevision { get; private set; }
     public event Action<VirgoScene>? SceneLoaded;
     public PerformanceMonitor Performance { get; } = new();
+    public INavigationService Navigation { get; } = new NavigationService();
+    public DLCPackageManager Packages { get; } = new();
+    public ScriptCommandBuffer ScriptCommands { get; } = new();
     public float FixedDeltaSeconds
     {
         get => _fixedDeltaSeconds;
@@ -148,6 +154,7 @@ public sealed class RuntimeHost
                 _pendingScene = null;
                 if (completed && pendingScene is not null) ApplyScene(pendingScene);
                 RegisterPendingSystems();
+                ScriptCommands.Flush(World);
             }
             finally
             {
@@ -161,5 +168,12 @@ public sealed class RuntimeHost
     {
         var elapsed = PerformanceMonitor.Measure(draw);
         Performance.RecordDraw(elapsed);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        Packages.Dispose();
     }
 }

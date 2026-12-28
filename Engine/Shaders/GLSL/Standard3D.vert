@@ -6,18 +6,18 @@ layout(location = 2) in vec2 aTexCoord;
 layout(location = 3) in vec4 aBoneIndices;
 layout(location = 4) in vec4 aBoneWeights;
 
-uniform mat4 uWorld;
-uniform mat4 uView;
-uniform mat4 uProjection;
-uniform mat4 uLightViewProj;
+layout(location = 0) uniform mat4 uWorld;
+layout(location = 1) uniform mat4 uView;
+layout(location = 2) uniform mat4 uProjection;
+layout(location = 3) uniform mat4 uLightViewProj;
 
-uniform int uUseSkinning;
-uniform mat4 uBoneMatrices[64];
+layout(location = 4) uniform int uUseSkinning;
+layout(location = 5) uniform mat4 uBoneMatrices[64];
 
-out vec3 vWorldPos;
-out vec3 vNormal;
-out vec2 vTexCoord;
-out vec4 vLightSpacePos;
+layout(location = 0) out vec3 vWorldPos;
+layout(location = 1) out vec3 vNormal;
+layout(location = 2) out vec2 vTexCoord;
+layout(location = 3) out vec4 vLightSpacePos;
 
 void main()
 {

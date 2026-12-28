@@ -25,5 +25,6 @@
     <Compile Remove="Project\**\*.cs" />
     <Compile Remove="Tools\**\*.cs" />
     <Compile Remove="Tests\**\*.cs" />
+    <Compile Remove="ThirdParty\**\*.cs" />
   </ItemGroup>
 </Project>

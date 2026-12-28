@@ -8,8 +8,33 @@ public sealed class World
     private readonly List<int> _generations = [];
     private readonly Stack<int> _free = [];
     private readonly Dictionary<Type, IStore> _stores = [];
+    private readonly Dictionary<Type, object> _resources = [];
 
     public int EntityCount { get; private set; }
+
+    /// <summary>Registers a world-scoped singleton (for example the level NavMesh or navigation service).</summary>
+    public void SetResource<T>(T resource) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(resource);
+        _resources[typeof(T)] = resource;
+    }
+
+    public bool TryGetResource<T>(out T resource) where T : class
+    {
+        if (_resources.TryGetValue(typeof(T), out var stored) && stored is T typed)
+        {
+            resource = typed;
+            return true;
+        }
+
+        resource = null!;
+        return false;
+    }
+
+    public T? GetResource<T>() where T : class =>
+        _resources.TryGetValue(typeof(T), out var stored) ? stored as T : null;
+
+    public bool RemoveResource<T>() where T : class => _resources.Remove(typeof(T));
 
     public Entity Create()
     {

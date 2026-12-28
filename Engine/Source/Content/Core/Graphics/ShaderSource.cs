@@ -4,12 +4,26 @@ public sealed class ShaderSource
 {
     public string Vertex { get; }
     public string Fragment { get; }
+
+    public string? Name { get; }
+
     public ShaderSource(string projectRoot, string vertexRelativePath, string fragmentRelativePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(projectRoot);
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(projectRoot));
         Vertex = ReadContained(root, vertexRelativePath);
         Fragment = ReadContained(root, fragmentRelativePath);
+    }
+
+    /// <summary>Creates a source pair from in-memory stage text, used by <c>.vgsh</c> containers.</summary>
+    public ShaderSource(string name, string vertexSource, string fragmentSource)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(vertexSource);
+        ArgumentNullException.ThrowIfNull(fragmentSource);
+        Name = name;
+        Vertex = vertexSource;
+        Fragment = fragmentSource;
     }
 
     private static string ReadContained(string root, string relative)

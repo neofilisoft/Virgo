@@ -90,13 +90,17 @@ internal sealed class ViewportCamera
             var hovered = Vector2.DistanceSquared(mouse, endpoint) < 12f * 12f && ImGui.IsWindowHovered();
             if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left)) { _activeAxis = axis; _lastMouse = mouse; }
             if (ImGui.IsMouseReleased(ImGuiMouseButton.Left)) _activeAxis = -1;
+            var axisDir = endpoint - pivot;
+            var axisLenSq = axisDir.LengthSquared();
             if (_activeAxis == axis && ImGui.IsMouseDown(ImGuiMouseButton.Left))
             {
                 var delta = mouse - _lastMouse;
                 _lastMouse = mouse;
-                var amount = (delta.X - delta.Y) / MathF.Max(16f, scale * 0.7f);
+                var amount = axisLenSq > 1e-4f
+                    ? (Vector2.Dot(delta, axisDir) / axisLenSq) * 1.8f
+                    : 0f;
                 if (axis == 0) item.X += amount;
-                else if (axis == 1) item.Y -= amount;
+                else if (axis == 1) item.Y += amount;
                 else item.Z += amount;
             }
         }

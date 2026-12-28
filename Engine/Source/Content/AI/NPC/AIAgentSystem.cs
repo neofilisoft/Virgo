@@ -37,10 +37,15 @@ public sealed class AIAgentSystem : IVirgoSystem
     private readonly List<Entity> _stale = [];
 
     public NavMesh? NavMesh { get; set; }
+    public INavigationService? Navigation { get; set; }
 
-    public AIAgentSystem(NavMesh? navMesh = null)
+    /// <summary>Pulls the navmesh from <see cref="World"/> resources when it was not assigned directly.</summary>
+    public bool ResolveFromWorld { get; set; } = true;
+
+    public AIAgentSystem(NavMesh? navMesh = null, INavigationService? navigation = null)
     {
         NavMesh = navMesh;
+        Navigation = navigation;
     }
 
     public void Initialize(RuntimeHost runtime)
@@ -56,6 +61,11 @@ public sealed class AIAgentSystem : IVirgoSystem
         ArgumentNullException.ThrowIfNull(runtime);
         float dt = time.DeltaSeconds;
         var world = runtime.World;
+        if (ResolveFromWorld)
+        {
+            Navigation ??= world.GetResource<INavigationService>();
+            NavMesh ??= world.GetResource<NavMesh>();
+        }
 
         world.ForEach<AIAgent, Transform3D>((Entity entity, ref AIAgent agent, ref Transform3D transform) =>
         {
@@ -164,6 +174,14 @@ public sealed class AIAgentSystem : IVirgoSystem
 
     private void ComputePath(Entity entity, Vector3 start, Vector3 goal, ref AIAgent agent)
     {
+        if (Navigation is { HasNavMesh: true } && Navigation.TryFindPath(start, goal, out var dotRoute) && dotRoute.Count > 0)
+        {
+            _paths[entity] = [.. dotRoute];
+            _waypointIndices[entity] = dotRoute.Count > 1 ? 1 : 0;
+            agent.HasActivePath = true;
+            return;
+        }
+
         if (NavMesh is not null)
         {
             var navPath = NavMesh.FindPath(start, goal);

@@ -1,8 +1,8 @@
 #version 450 core
 
-in vec2 vTexCoord;
+layout(location = 0) in vec2 vTexCoord;
 
-uniform sampler2D uSceneTex;
+layout(binding = 0) uniform sampler2D uSceneTex;
 uniform vec2 uInvResolution;
 uniform int uEnableFxaa;
 uniform int uEnableBloom;
@@ -12,7 +12,7 @@ uniform int uEnableToneMapping;
 uniform float uExposure;
 uniform float uVignetteStrength;
 
-out vec4 FragColor;
+layout(location = 0) out vec4 FragColor;
 
 float Luma(vec3 rgb)
 {

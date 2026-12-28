@@ -1,0 +1,37 @@
+[
+  {
+    "id": "desktop-windows",
+    "name": "Windows Build Support (DesktopGL)",
+    "category": "Platforms",
+    "installed": true,
+    "path": "../../../Tools/export-game.ps1"
+  },
+  {
+    "id": "android-java25",
+    "name": "Android Build Support (Java 25 + Gradle)",
+    "category": "Platforms",
+    "installed": true,
+    "path": "../../../Engine/Source/Platforms/Android"
+  },
+  {
+    "id": "physics-jolt",
+    "name": "Jolt 3D Physics Bridge (Opt-in)",
+    "category": "Modules",
+    "installed": true,
+    "manifestFlag": "enablePhysics3D"
+  },
+  {
+    "id": "ai-dotrecast",
+    "name": "DotRecast 3D Navigation (Recast + Detour)",
+    "category": "Modules",
+    "installed": true,
+    "path": "../../../ThirdParty/DotRecast"
+  },
+  {
+    "id": "scripting-lua55",
+    "name": "Lua 5.5 Gameplay Scripting (Opt-in)",
+    "category": "Modules",
+    "installed": false,
+    "manifestFlag": "enableLuaScripting"
+  }
+]

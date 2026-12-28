@@ -25,6 +25,11 @@ CrashReports/
 *.tmp
 *.bak
 
+# Generated shader artifacts (Tools/compile-shaders.ps1)
+Engine/Shaders/Compiled/
+*.cso
+*.spv
+
 # OS files
 Thumbs.db
 .DS_Store

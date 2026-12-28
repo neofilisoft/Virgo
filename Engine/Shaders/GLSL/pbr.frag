@@ -3,29 +3,29 @@ layout(location = 0) in vec3 world_position;
 layout(location = 1) in vec3 world_normal;
 layout(location = 2) in vec2 uv;
 layout(location = 3) in vec4 world_tangent;
-layout(set = 0, binding = 0, std140) uniform CameraData {
+layout(std140, binding = 0) uniform CameraData {
     mat4 view_projection;
     mat4 model;
     mat4 normal_matrix;
     vec4 camera_position;
 } camera;
-layout(set = 0, binding = 1, std140) uniform DirectLight {
+layout(std140, binding = 1) uniform DirectLight {
     vec4 direction;
     vec4 color_intensity;
 } light_source;
-layout(set = 1, binding = 0, std140) uniform PbrMaterial {
+layout(std140, binding = 2) uniform PbrMaterial {
     vec4 base_color_factor;
     vec4 emissive_factor;
     vec4 factors;
 } material;
-layout(set = 1, binding = 1) uniform sampler2D base_color_texture;
-layout(set = 1, binding = 2) uniform sampler2D metallic_roughness_texture;
-layout(set = 1, binding = 3) uniform sampler2D normal_texture;
-layout(set = 1, binding = 4) uniform sampler2D occlusion_texture;
-layout(set = 1, binding = 5) uniform sampler2D emissive_texture;
-layout(set = 1, binding = 6) uniform samplerCube diffuse_irradiance;
-layout(set = 1, binding = 7) uniform samplerCube prefiltered_environment;
-layout(set = 1, binding = 8) uniform sampler2D brdf_lut;
+layout(binding = 3) uniform sampler2D base_color_texture;
+layout(binding = 4) uniform sampler2D metallic_roughness_texture;
+layout(binding = 5) uniform sampler2D normal_texture;
+layout(binding = 6) uniform sampler2D occlusion_texture;
+layout(binding = 7) uniform sampler2D emissive_texture;
+layout(binding = 8) uniform samplerCube diffuse_irradiance;
+layout(binding = 9) uniform samplerCube prefiltered_environment;
+layout(binding = 10) uniform sampler2D brdf_lut;
 layout(location = 0) out vec4 out_color;
 const float PI = 3.14159265359;
 float distribution_ggx(vec3 n, vec3 h, float roughness) {

@@ -1,28 +1,28 @@
 #version 450 core
 
-in vec3 vWorldPos;
-in vec3 vNormal;
-in vec2 vTexCoord;
-in vec4 vLightSpacePos;
+layout(location = 0) in vec3 vWorldPos;
+layout(location = 1) in vec3 vNormal;
+layout(location = 2) in vec2 vTexCoord;
+layout(location = 3) in vec4 vLightSpacePos;
 
-uniform vec4 uAlbedoColor;
-uniform vec3 uEmissiveColor;
-uniform float uMetallic;
-uniform float uRoughness;
-uniform int uHasTexture;
-uniform sampler2D uAlbedoTex;
+layout(location = 0) uniform vec4 uAlbedoColor;
+layout(location = 1) uniform vec3 uEmissiveColor;
+layout(location = 2) uniform float uMetallic;
+layout(location = 3) uniform float uRoughness;
+layout(location = 4) uniform int uHasTexture;
+layout(binding = 0) uniform sampler2D uAlbedoTex;
 
-uniform int uHasShadowMap;
-uniform sampler2D uShadowMap;
-uniform float uShadowBias;
+layout(location = 5) uniform int uHasShadowMap;
+layout(binding = 1) uniform sampler2D uShadowMap;
+layout(location = 6) uniform float uShadowBias;
 
-uniform vec3 uCameraPos;
-uniform vec3 uAmbientColor;
-uniform int uLightCount;
-uniform vec3 uLightDirs[4];
-uniform vec3 uLightColors[4];
+layout(location = 7) uniform vec3 uCameraPos;
+layout(location = 8) uniform vec3 uAmbientColor;
+layout(location = 9) uniform int uLightCount;
+layout(location = 10) uniform vec3 uLightDirs[4];
+layout(location = 14) uniform vec3 uLightColors[4];
 
-out vec4 FragColor;
+layout(location = 0) out vec4 FragColor;
 
 float ComputeShadowFactor(vec4 lightSpacePos, vec3 N, vec3 L)
 {

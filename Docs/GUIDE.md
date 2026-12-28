@@ -1,6 +1,6 @@
 # Virgo Engine User Guide (v1.1.0)
 
-This guide covers the architecture, project setup, tooling, and core APIs of **Virgo Engine** for building 2D and 3D games. Virgo enforces strict engine/game separation: games depend on `Virgo.Engine`, while Virgo itself contains zero game-specific code.
+This guide covers the architecture, project setup, tooling, and core APIs of **Virgo Engine** for building 2D and 3D games.
 
 ---
 
@@ -114,3 +114,13 @@ For concise game scripts similar to `UnityEngine`, import `using VirgoEngine;` t
 
 ### Android Porting (`Engine/Source/Platforms/Android`)
 - Written in **Java 25** with Gradle (`core` + `app` modules): `VirgoPakArchive.java` verifies VGPK `.pak` / DLC archives, and `VirgoAndroidBridge.java` loads native libraries (`SDL2`, `openal`, optional `VirgoJolt`) before launching the runtime.
+
+---
+
+## 5. Licensing
+
+- Engine source: Apache License 2.0, see \LICENSE\.
+- Commercial use by partners and authorized parties: Virgo Engine EULA, see \EULA.md\.
+- Third-party notices that must ship with your build: MonoGame (MS-PL), DotRecast (zlib style), Jolt (MIT), Stb image libraries. Paths are listed in the EULA, Section 6.
+
+Copyright 2026 Balmung Interactive. All rights reserved.

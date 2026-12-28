@@ -11,9 +11,9 @@ layout(set=0,binding=0,std140) uniform CameraData {
     vec4 camera_position;
     vec4 viewport_and_outline;
 } camera;
-layout(set=0,binding=1,std140) uniform DirectLight { vec4 direction; vec4 color_intensity; } light_source;
-layout(set=0,binding=2) uniform sampler2D shadow_map;
-layout(set=1,binding=0,std140) uniform MToonMaterial {
+layout(std140, binding=1) uniform DirectLight { vec4 direction; vec4 color_intensity; } light_source;
+layout(binding=2) uniform sampler2D shadow_map;
+layout(std140, binding=3) uniform MToonMaterial {
     vec4 base_color_factor;
     vec4 shade_color_factor;
     vec4 emissive_factor;
@@ -21,9 +21,9 @@ layout(set=1,binding=0,std140) uniform MToonMaterial {
     vec4 shading_parameters; // x: shift, y: shadingToony, z: GI equalization, w: rim power
     vec4 rim_parameters; // x: rim lift, y: rim mix, z: matcap mix, w: unused
 } material;
-layout(set=1,binding=1) uniform sampler2D base_color_texture;
-layout(set=1,binding=2) uniform sampler2D shade_color_texture;
-layout(set=1,binding=3) uniform sampler2D matcap_texture;
+layout(binding=4) uniform sampler2D base_color_texture;
+layout(binding=5) uniform sampler2D shade_color_texture;
+layout(binding=6) uniform sampler2D matcap_texture;
 layout(location=0) out vec4 out_color;
 float visibility(vec3 n, vec3 l) {
     if (shadow_position.w <= 0.0) return 1.0;

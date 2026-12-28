@@ -1,11 +1,11 @@
 #version 450 core
 
-in vec2 vTexCoord;
-in vec4 vColor;
+layout(location = 0) in vec2 vTexCoord;
+layout(location = 1) in vec4 vColor;
 
-uniform int uUseSoftCircle;
+layout(location = 0) uniform int uUseSoftCircle;
 
-out vec4 FragColor;
+layout(location = 0) out vec4 FragColor;
 
 void main()
 {
