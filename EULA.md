@@ -8,7 +8,7 @@ This End User License Agreement ("EULA") governs commercial use of the Virgo eng
 
 ## 1. Definitions
 
-1.1 "Engine" means the Virgo source code, editor (`Virgo.exe`), build tools, shaders, documentation and any binary distribution published by the Licensor.
+1.1 "Engine" means the Virgo source code, editor, build tools, shaders, documentation and any binary distribution published by the Licensor.
 
 1.2 "Licensed Party" means an individual or legal entity that holds a valid commercial authorization issued by the Licensor, either through a signed agreement or through written approval delivered by the Licensor.
 
