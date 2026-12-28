@@ -9,7 +9,7 @@ dotnet restore
 dotnet run
 ```
 
-The DesktopGL runtime package is restored from NuGet. Controls: `N` add object, arrow keys move selection, `PageUp/PageDown` change depth, `Tab` toggles 2D/3D, `Delete` removes the selected object, `Ctrl+S` saves `scene.json`, and `Ctrl+O` loads it.
+Controls: `N` add object, arrow keys move selection, `PageUp/PageDown` change depth, `Tab` toggles 2D/3D, `Delete` removes the selected object, `Ctrl+S` saves `scene.json`, and `Ctrl+O` loads it.
 
 ## ECS
 
