@@ -1,6 +1,6 @@
 # Virgo
 
-Virgo is a MonoGame-based game engine and scene editor. The editor stores scene objects as JSON and supports 2D and 3D scene modes. The initial 3D mode is a depth-aware editor preview scaffold; a mesh/material renderer is a follow-up milestone.
+Virgo is a game engine and scene editor. The editor stores scene objects as JSON and supports 2D and 3D scene modes. The initial 3D mode is a depth-aware editor preview scaffold; a mesh/material renderer is a follow-up milestone.
 
 ## Run
 
